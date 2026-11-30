@@ -32,13 +32,17 @@ USER root
 # ---------------------------------------------------------------------------
 # Native + Python deps for server-side barcode/QR rasterisation, plus redis
 # (the running setup installed redis-server at runtime in the writable layer,
-# which vanished on recreate, so it is baked here).
+# which vanished on recreate, so it is baked here), plus procps.
+# procps provides `ps`, which Frappe Flow's daemon lifecycle shells out to
+# (flow/daemon/lifecycle.py `_is_daemon`); without it `bench flow-server
+# setup/restart/stop` dies with FileNotFoundError: 'ps' once a daemon.pid exists.
 # ---------------------------------------------------------------------------
 RUN apt-get update -qq \
     && apt-get install -y -qq --no-install-recommends \
         libcairo2-dev \
         pkg-config \
         redis-server \
+        procps \
     && rm -rf /var/lib/apt/lists/*
 
 # ---------------------------------------------------------------------------

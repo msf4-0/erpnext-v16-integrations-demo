@@ -225,6 +225,10 @@ for _ in $(seq 1 80); do
     -H "Host: $SITE_NAME" "$site_url" >/dev/null 2>&1; then
     compose exec -T bench bench --site "$SITE_NAME" list-apps
     echo
+    # Flow (v16.60+) is a bench-local daemon started by the bench command; on
+    # older images the subcommand does not exist, so this is informational only.
+    compose exec -T bench bash -lc 'cd /home/frappe/frappe-bench && bench flow-server status' 2>/dev/null || true
+    echo
     echo "ERPNext is ready at http://localhost:${ERPNEXT_PORT} (site: $SITE_NAME, project: $PROJECT)."
     echo "Planner, Metabase, Node-RED and the webhook sink are up on the ports in .env."
     echo "Verify with: PROJECT=$PROJECT ERPNEXT_PORT=$ERPNEXT_PORT SITE_NAME=$SITE_NAME bash ./sandbox/scripts/verify-deployment.sh"

@@ -138,11 +138,26 @@ services:
                 [ -e "sites$$u" ] || echo "asset-check: MISSING $$u  (referenced by $$app/hooks.py - the desk will reload-loop)"
               done
         done
+
+        # --- Frappe Flow daemon (v16.60+) ----------------------------------
+        # Flow chats talk to a bench-local daemon over flow-server/flow.sock.
+        # `bench flow-server setup` is the only thing that provisions the site
+        # secret and launches it, and nothing runs it after a container
+        # recreate -> every restart left Flow at "flow server unreachable".
+        # Idempotent: setup() re-provisions and (re)starts the daemon.
+        if [ -f "$$CFG" ] && [ -x env/bin/flow ]; then
+          if ! command -v ps >/dev/null 2>&1; then rm -f flow-server/daemon.pid; fi
+          timeout 120 bench flow-server setup >> logs/flow-server-boot.log 2>&1 \
+            || echo "flow-server: WARN setup failed (see logs/flow-server.log)"
+        fi
+
+        setsid nohup env/bin/python -m frappe.realtime.server >> logs/realtime.log 2>&1 &
         setsid nohup bench schedule > /tmp/bench-schedule.log 2>&1 &
         setsid nohup bench worker --queue short,default,long >> logs/worker.log 2>&1 &
         exec bench serve --port 8000
     ports:
       - "${ERPNEXT_PORT:-8000}:8000"
+      - "9000:9000"
     volumes:
       - bench_sites:/home/frappe/frappe-bench/sites
       # P7: no application source is bind-mounted any more. All six custom apps
