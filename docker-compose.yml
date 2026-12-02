@@ -234,6 +234,10 @@ services:
       # read-only lets seed-site.sh re-add the kart after a restore without
       # baking another copy into the image.
       - ./sandbox/scripts:/sandbox-scripts:ro
+      # The MES demo data (Voltra P1 items, BOMs, workstations, the demo plan's
+      # work orders and job cards, and the go-kart cell) lives with the MES
+      # sources; seed-mes-demo.sh reads it from here.
+      - ./erpnext-copilot/mes:/mes-seed:ro
       # P7: app sources are no longer mounted here either - they are baked into
       # the image and installed by the image-baked /usr/local/bin/install-all-apps.sh.
     environment:

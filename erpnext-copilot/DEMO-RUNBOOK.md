@@ -149,20 +149,6 @@ The SHRDC Copilot runs on port **3011** (Lowdefy dev server) with its helper on 
 
 After you finish the order in section C, refresh each screen: the status and produced quantity change everywhere.
 
-### F. DSH AI Assistant on the ERPNext desk (3 min, optional)
-
-Your colleague's `dsh_bridge` app (msf4-0/erpnext-v16-integrations-demo PR #15) is installed on the sandbox.
-
-1. Leave the company as **SHRDC** (the ERPNext default). Do not switch it to Voltra. The assistant works on the active company, so stock answers and draft orders are for SHRDC.
-2. Open http://localhost:8000/app/dsh-assistant.
-3. Prompts that work today:
-   - `show inventory` (or `stock levels`): a live stock table card for the active company.
-   - `create order 2 x FG-DRL-800 for <customer name>`: a **confirmation card** first. Nothing is written until you press Confirm. It then creates a **draft** Sales Order, links to it, and records the action in **DSH Action Log**.
-   - Anything else gets an echo with hints. That is expected.
-4. The yellow **fallback** tag means the built-in rule-based router answered. The LLM "sidecar" (`dsh_deepseek-harness`, which needs a model API key) is not set up on this machine.
-
-Shopify safety: an assistant-created draft order has no Shopify ID, so the Shopify app's order hook does nothing and the live store is not touched.
-
 ## 5. If something goes wrong
 
 | Symptom | Fix |
@@ -270,7 +256,7 @@ Every container has `restart: unless-stopped`, so after a reboot the containers 
 
 Run the compose commands in `F:\ERPNEXT\erpnextcomp_demo`, always with both env files.
 
-**Never recreate the bench container from the repo compose** (that rules out a plain `docker compose up -d`, `up` without `--no-deps`, `down`, and `setup\start.ps1 -Recreate`). The live bench has bind mounts the repo compose does not have: item_tracking, barcode_shrdc, metabase_integration and my_invois. `dsh_bridge` was also copied into the container by `docker cp`. A recreate would drop all of them, and the site would break. Restarting bench is safe. `docker compose ps` / `config --hash` show which containers still match the repo; only bench differs (checked 2 Dec 2026).
+**Never recreate the bench container from the repo compose** (that rules out a plain `docker compose up -d`, `up` without `--no-deps`, `down`, and `setup\start.ps1 -Recreate`). The live bench has bind mounts the repo compose does not have: item_tracking, barcode_shrdc, metabase_integration and my_invois. A recreate would drop all of them, and the site would break. Restarting bench is safe. `docker compose ps` / `config --hash` show which containers still match the repo; only bench differs (checked 2 Dec 2026).
 
 `setup\start.ps1` also works on this machine for a cold start (db now has its healthcheck and `seed` has run once), but it then runs `setup.ps1`, which may rotate API tokens. Use the `start` command above, or add `-NoWiring`. `docker compose down` keeps the named volumes (`db_data`, `bench_sites`) but removes the bench container, so don't use it either.
 

@@ -112,7 +112,14 @@ try_step("stock entry types", stock_entry_types)
 # ── 3. Barcode client scripts: enabled + scanning on a method that exists ───
 def barcode_client_scripts():
     touched = []
-    for name in ("Delivery Note-Client", "Stock Entry-Client", "Purchase Receipt-Client", "Work Order-Client"):
+    # "Work Order-Client" re-ran production_item on every form load, which wiped
+    # sales_order/bom_no on submitted orders and hid the stock Start/Finish
+    # buttons and progress bars. It is no longer shipped, so keep it disabled
+    # on sites that still carry it from an older fixture sync.
+    if frappe.db.get_value("Client Script", "Work Order-Client", "enabled"):
+        frappe.db.set_value("Client Script", "Work Order-Client", "enabled", 0)
+        touched.append("Work Order-Client (disabled)")
+    for name in ("Delivery Note-Client", "Stock Entry-Client", "Purchase Receipt-Client"):
         if not frappe.db.exists("Client Script", name):
             continue
         doc = frappe.get_doc("Client Script", name)

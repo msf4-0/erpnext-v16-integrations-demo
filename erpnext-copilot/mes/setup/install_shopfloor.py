@@ -5,6 +5,9 @@ MES Defect Report  defects against materials or products, with ERPNext File atta
 MES Machine Issue  machine stalls and breakdowns linked to a Workstation
 MES Batch Genealogy  one finished-goods batch and the input batches it consumed
 MES Batch Reader   role with read on ERPNext Batch, given to the Appsmith API user (nothing else)
+Custom fields      Job Card.custom_work_instructions and Production Plan.custom_mes_tag, which the Work Orders,
+                   Work Order Detail, Schedule Board and Workstation Queue scripts select (without them they fail
+                   with "Unknown column"). mes_execution.py used to be the only thing that created them.
 
 unit_key and request_id are unique columns: the database itself refuses a second valid scan of the same
 unit and a replayed submission, so two simultaneous requests cannot both succeed.
@@ -315,9 +318,33 @@ def test_users():
     return [(u["email"], u["first"], u.get("last", ""), u["roles"]) for u in site_config.from_bench()["test_users"]]
 
 
+CUSTOM_FIELDS = {
+    "Job Card": [
+        {"fieldname": "custom_work_instructions", "label": "Work Instructions", "fieldtype": "Text Editor",
+         "insert_after": "operation", "read_only": 1, "fetch_from": "operation.description", "fetch_if_empty": 0},
+    ],
+    "Production Plan": [
+        {"fieldname": "custom_mes_tag", "label": "MES Tag", "fieldtype": "Data", "insert_after": "posting_date",
+         "in_standard_filter": 1},
+    ],
+}
+
+
+def ensure_custom_fields():
+    from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+    missing = [(dt, x["fieldname"]) for dt, rows in CUSTOM_FIELDS.items() for x in rows
+               if not frappe.db.exists("Custom Field", {"dt": dt, "fieldname": x["fieldname"]})]
+    create_custom_fields(CUSTOM_FIELDS, update=True)
+    for dt, fieldname in missing:
+        print("created   field", dt, fieldname)
+    if not missing:
+        print("unchanged fields", ", ".join(x["fieldname"] for rows in CUSTOM_FIELDS.values() for x in rows))
+
+
 frappe.init(site=os.environ["FRAPPE_SITE"], sites_path=".")
 frappe.connect()
 frappe.set_user("Administrator")
+ensure_custom_fields()
 for spec in CHILD_DOCTYPES + DOCTYPES:
     ensure_doctype(spec)
 for role, dts in READ_ROLES.items():

@@ -206,6 +206,20 @@ else
     echo "seed: WARN ${GOKART_SEEDER} not mounted - skipping go-kart demo data" >&2
 fi
 
+# --- MES demo data ------------------------------------------------------------
+# The MES pages need the Voltra P1 items, BOMs, workstations and open work
+# orders with job cards, and the go-kart needs its routed BOM on cell P1-GKA-01
+# so its orders get job cards too. None of that is in the dump. Idempotent.
+MES_SEEDER="/sandbox-scripts/seed-mes-demo.sh"
+if [ -f "${MES_SEEDER}" ] && [ -d /mes-seed ]; then
+    echo "seed: MES demo data (items, BOMs, workstations, work orders, job cards, go-kart cell)"
+    if ! SITE_NAME="${SITE}" bash "${MES_SEEDER}" /mes-seed; then
+        echo "seed: WARN MES demo seeding failed - the MES pages will be empty" >&2
+    fi
+else
+    echo "seed: WARN ${MES_SEEDER} or /mes-seed not mounted - skipping MES demo data" >&2
+fi
+
 # --- Metabase metadata (dashboards + the ERPNext data source) --------------
 # Metabase keeps its own metadata in the `metabase` schema, which a `bench
 # backup` of the SITE does not contain. Without this, every clone gets a blank

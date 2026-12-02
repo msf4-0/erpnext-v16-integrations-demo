@@ -152,6 +152,9 @@ def item_rate(code, rates, P, company):
 
 
 def receipt(company, stores, rows, remark, rates, P, tracked):
+    if not rows:
+        phase(f"receipt skipped: {remark} (no items on this site)")
+        return None
     import item_tracking.item_tracking.events as ev
     orig = ev._auto_create_tracked_items
     if not tracked:
