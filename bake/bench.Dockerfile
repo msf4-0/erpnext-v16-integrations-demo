@@ -14,7 +14,7 @@
 # Build:  docker compose build bench
 #         (from the repository root; reads ERPNEXT_BASE from versions.env)
 #   or:   docker build -f bake/bench.Dockerfile \
-#           --build-arg ERPNEXT_BASE=frappe/erpnext:v16.35.0 -t comp_demo-bench:v16 .
+#           --build-arg ERPNEXT_BASE=frappe/erpnext:v16.61.0 -t comp_demo-bench:v16 .
 
 ARG ERPNEXT_BASE
 FROM ${ERPNEXT_BASE}

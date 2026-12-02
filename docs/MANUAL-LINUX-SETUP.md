@@ -58,7 +58,7 @@ Leave `BENCH_IMAGE` empty so it resolves to the tag you build in step 2.
 ```bash
 cd /path/to/erpnextcomp_demo
 docker build -f bake/bench.Dockerfile \
-  --build-arg ERPNEXT_BASE=frappe/erpnext:v16.35.0 \
+  --build-arg ERPNEXT_BASE=frappe/erpnext:v16.61.0 \
   -t comp_demo-bench:v16 .
 ```
 

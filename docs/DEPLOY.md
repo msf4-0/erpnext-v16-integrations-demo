@@ -61,7 +61,7 @@ Open `.env` and replace the placeholder passwords (`DB_ROOT_PASSWORD`,
 `__FILL_ME__` are treated as demo defaults: the stack logs them, and refuses to
 start when `ENVIRONMENT=production`. **Never commit `.env`** — it is gitignored.
 
-`versions.env` pins every image. `ERPNEXT_BASE=frappe/erpnext:v16.35.0` is the
+`versions.env` pins every image. `ERPNEXT_BASE=frappe/erpnext:v16.61.0` is the
 base for the bench image; change it only deliberately.
 
 ## 4. The setup command
