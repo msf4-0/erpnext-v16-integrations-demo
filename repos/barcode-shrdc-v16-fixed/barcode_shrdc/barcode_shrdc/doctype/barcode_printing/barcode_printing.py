@@ -816,7 +816,7 @@ def get_preview_html(doc, kind="sku"):
 			tracked = frappe.get_all(
 				"Tracked Item",
 				filters={"item_code": item_code},
-				fields=["name", "serial_no", "item_name", "current_status", "current_warehouse"],
+				fields=["name", "serial_no", "barcode", "item_name", "current_status", "current_warehouse"],
 				order_by="name asc",
 				limit=qty,
 			)
@@ -841,8 +841,8 @@ def get_preview_html(doc, kind="sku"):
 				location = (status + (" · " + wh if wh else "")) if status else (wh or "—")
 				html.append('<div class="row"><div class="barcode-label-container">'
 				            '<div class="barcode-label" id="barcode-label">')
-				html.append(one_barcode(tracking_id, barcode_type))
-				html.append('<div class="label-item-code label-field">' + escape_html(serial) + '</div>')
+				html.append(one_barcode(t.get("barcode") or tracking_id, barcode_type))
+				html.append('<div class="label-item-code label-field">' + escape_html(tracking_id) + '</div>')
 				html.append('<div class="label-item-code label-field">' + escape_html(t.get("item_name") or item_code) + '</div>')
 				html.append('<div class="text-muted" style="font-size:12px;">' + escape_html(location) + '</div>')
 				html.append("</div></div></div>")

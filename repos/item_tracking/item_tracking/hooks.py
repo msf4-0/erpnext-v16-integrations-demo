@@ -32,6 +32,9 @@ doctype_js = {
 # Document events: the only place locations/history change is on real
 # transaction lifecycle events (submit/cancel), never on scan.
 doc_events = {
+    "Batch": {
+        "before_insert": "item_tracking.item_tracking.events.number_batch",
+    },
     "Stock Entry": {
         "before_submit": "item_tracking.item_tracking.events.validate_stock_entry_tracked_items",
         "on_submit": "item_tracking.item_tracking.events.on_stock_entry_submit",

@@ -15,15 +15,15 @@ class TrackedItem(Document):
             self.tracking_id = _next_tracking_id(self.item_code)
         if frappe.db.exists("Tracked Item", self.tracking_id):
             frappe.throw("Tracking ID {0} already exists".format(self.tracking_id))
-        self.barcode = cstr(self.tracking_id)
+        self.barcode = barcode_value(self.serial_no, self.tracking_id)
 
     def validate(self):
         self.item_name = frappe.db.get_value("Item", self.item_code, "item_name")
         if not self.tracking_id:
             self.tracking_id = _next_tracking_id(self.item_code)
         if not self.serial_no:
-            self.serial_no = _next_serial_no()
-        self.barcode = cstr(self.tracking_id)
+            self.serial_no = _next_serial_no(self.item_code)
+        self.barcode = barcode_value(self.serial_no, self.tracking_id)
         self.qr_code = _tracked_item_qr_url(self.tracking_id)
         self._sync_item_media()
 
@@ -64,24 +64,94 @@ def _next_tracking_id(item_code):
         idx += 1
 
 
-def _next_serial_no():
-    """Next globally-unique physical serial number (SN-00000001, SN-00000002, ...).
+NUMBER_SERIES = "MES-NUM-"
+NUMBER_DIGITS = 8
+SERIAL_DIGITS = 5
+BATCH_DIGITS = 3
+PREFIX_LEN = 4
+GROUP_PREFIXES = ("SA", "FG", "RM", "SHR")
+NUMBER_ROLES = ("System Manager", "Stock Manager", "Manufacturing Manager")
 
-    Assigned on save whenever empty — which is how an item receives its serial on
-    a status transition (submit/cancel re-save the Tracked Item).
-    """
+
+def _number_floor():
+    floor = 0
     row = frappe.db.sql(
-        "SELECT serial_no FROM `tabTracked Item` "
-        "WHERE serial_no IS NOT NULL AND serial_no != '' "
-        "ORDER BY serial_no DESC LIMIT 1"
+        "SELECT serial_no FROM `tabTracked Item` WHERE serial_no REGEXP '^SN-[0-9]+$' "
+        "ORDER BY LENGTH(serial_no) DESC, serial_no DESC LIMIT 1"
     )
-    last = 0
     if row and row[0][0]:
-        try:
-            last = int(cstr(row[0][0]).replace("SN-", ""))
-        except (ValueError, TypeError):
-            last = 0
-    return "SN-%08d" % (last + 1)
+        floor = int(cstr(row[0][0])[3:])
+    row = frappe.db.sql(
+        "SELECT name FROM `tabBatch` WHERE name REGEXP '^[0-9]{%d}$' ORDER BY name DESC LIMIT 1" % NUMBER_DIGITS
+    )
+    if row and row[0][0]:
+        floor = max(floor, int(row[0][0]))
+    row = frappe.db.sql(
+        "SELECT MAX(CAST(SUBSTRING_INDEX(serial_no, '-', -1) AS UNSIGNED)) FROM `tabTracked Item` "
+        "WHERE serial_no REGEXP '^[A-Z0-9-]+-[0-9]{%d}$'" % SERIAL_DIGITS
+    )
+    if row and row[0][0]:
+        floor = max(floor, int(row[0][0]))
+    return floor
+
+
+def next_number(digits=NUMBER_DIGITS):
+    from frappe.model.naming import getseries
+
+    have = frappe.db.sql("SELECT `current` FROM `tabSeries` WHERE `name`=%s", (NUMBER_SERIES,))
+    if not have or not have[0][0]:
+        frappe.db.sql(
+            "INSERT INTO `tabSeries` (`name`, `current`) VALUES (%s, %s) "
+            "ON DUPLICATE KEY UPDATE `current` = GREATEST(COALESCE(`current`, 0), VALUES(`current`))",
+            (NUMBER_SERIES, _number_floor()),
+        )
+    return getseries(NUMBER_SERIES, digits)
+
+
+def serial_prefix(item_code):
+    parts = [p for p in cstr(item_code).strip().upper().replace("_", "-").split("-") if p.isalnum()]
+    while len(parts) > 1 and parts[0] in GROUP_PREFIXES:
+        parts.pop(0)
+    word = next((p for p in parts if not p.isdigit()), parts[0] if parts else "SN")
+    return word[:PREFIX_LEN]
+
+
+def next_batch_number():
+    from frappe.model.naming import getseries
+
+    key = "B-%s-" % frappe.utils.nowdate()[2:7].replace("-", "")
+    number = key + getseries(key, BATCH_DIGITS)
+    while frappe.db.exists("Batch", number):
+        number = key + getseries(key, BATCH_DIGITS)
+    return number
+
+
+@frappe.whitelist()
+def reserve_batch_number():
+    if frappe.session.user != "Administrator" and not set(NUMBER_ROLES) & set(frappe.get_roles()):
+        frappe.throw("Not permitted to reserve batch numbers", frappe.PermissionError)
+    return next_batch_number()
+
+
+@frappe.whitelist()
+def reserve_number():
+    return reserve_batch_number()
+
+
+def _next_serial_no(item_code=None):
+    prefix = serial_prefix(item_code) if item_code else "SN"
+    while True:
+        serial = "%s-%s" % (prefix, next_number(SERIAL_DIGITS))
+        if not frappe.db.exists("Tracked Item", {"serial_no": serial}) and not frappe.db.exists("Serial No", serial):
+            return serial
+
+
+def barcode_value(serial_no, tracking_id):
+    serial = cstr(serial_no)
+    digits = serial[3:] if serial.startswith("SN-") else ""
+    if digits.isdigit() and len(digits) == NUMBER_DIGITS:
+        return digits
+    return serial or cstr(tracking_id)
 
 
 def _tracked_item_qr_url(tracking_id):
@@ -94,8 +164,23 @@ def _tracked_item_qr_url(tracking_id):
     return cstr(tracking_id)
 
 
+BULK_ROLES = ("System Manager", "Stock Manager")
+
+
+def _require_bulk_role():
+    if frappe.session.user == "Administrator":
+        return
+    if not set(BULK_ROLES) & set(frappe.get_roles()):
+        frappe.throw("Only a System Manager or Stock Manager can create tracked units in bulk", frappe.PermissionError)
+
+
 @frappe.whitelist()
 def bulk_create_tracked_items(item_code, qty, warehouse=None, status="In Stock"):
+    _require_bulk_role()
+    return create_tracked_units(item_code, qty, warehouse, status)
+
+
+def create_tracked_units(item_code, qty, warehouse=None, status="In Stock"):
     item_code = cstr(item_code).strip()
     qty = int(qty)
     if qty < 1:
@@ -120,9 +205,11 @@ def bulk_transfer_tracked_items(rows):
 
     `rows` is a JSON list of ``{"item_code": ..., "qty": N, "warehouse": ...}``.
     Unlike the per-item helper above, this resolves every item in one query and
-    pre-seeds the tracking-id / serial-number sequences locally so it does NOT
+    pre-seeds the tracking-id sequence locally (serials come from the shared
+    MES number sequence) so it does NOT
     re-scan the whole table on each row — it stays fast for hundreds of units.
     """
+    _require_bulk_role()
     if isinstance(rows, str):
         rows = frappe.parse_json(rows)
     if not rows:
@@ -145,8 +232,6 @@ def bulk_transfer_tracked_items(rows):
     if missing:
         frappe.throw("Items do not exist: {0}".format(", ".join(missing)))
 
-    # Seed the global serial sequence once, then increment locally.
-    serial_cur = int(cstr(_next_serial_no()).replace("SN-", "") or 0)
 
     created = []
     for r in rows:
@@ -171,9 +256,8 @@ def bulk_transfer_tracked_items(rows):
 
         for _ in range(qty):
             tracking_id = "%s%04d" % (base, idx)
-            serial_no = "SN-%08d" % serial_cur
+            serial_no = _next_serial_no()
             idx += 1
-            serial_cur += 1
 
             doc = frappe.new_doc("Tracked Item")
             doc.tracking_id = tracking_id
@@ -192,6 +276,7 @@ def bulk_transfer_tracked_items(rows):
 
 @frappe.whitelist()
 def get_tracking_barcode_image(tracking_id, barcode_type="CODE128", width=None, height=None):
+    tracking_id = frappe.db.get_value("Tracked Item", tracking_id, "barcode") or tracking_id
     try:
         from barcode_shrdc.barcode_shrdc.doctype.barcode_printing.barcode_printing import (
             get_barcode_image,
@@ -217,6 +302,7 @@ def get_tracking_qr_image(tracking_id):
 def bulk_transfer_all_stock_items(warehouse=None):
     """Create a Tracked Item (QR + barcode) for every unit currently in stock,
     grouped by item + warehouse so a full stocktake converts in one click."""
+    _require_bulk_role()
     filters = {"actual_qty": [">", 0]}
     if warehouse:
         filters["warehouse"] = warehouse
@@ -240,7 +326,7 @@ def bulk_transfer_all_stock_items(warehouse=None):
         to_create = qty - existing
         if to_create <= 0:
             continue
-        bulk_create_tracked_items(code, to_create, wh)
+        create_tracked_units(code, to_create, wh)
         created += to_create
         details.append({"item_code": code, "warehouse": wh, "created": to_create, "stock_qty": qty})
     return {"created": created, "items": details}
