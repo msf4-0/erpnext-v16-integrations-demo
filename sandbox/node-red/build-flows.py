@@ -43,6 +43,12 @@ RE_SHOPIFY_BASE = re.compile(r"https://[A-Za-z0-9-]+\.myshopify\.com/admin/api/[
 RE_SHOPIFY_HOST = re.compile(r"[A-Za-z0-9-]+\.myshopify\.com")
 RE_ERPNEXT_TOKEN = re.compile(r"token\s+[0-9A-Za-z]{6,}:[0-9A-Za-z]{6,}")
 RE_SHOPIFY_TOKEN = re.compile(r"shpat_[0-9A-Za-z]+")
+# The committed source flow carries a dummy token (shpat_aaaa...) so no real
+# secret lives in git. A token made of one repeated character is that kind of
+# placeholder: it is blanked when no real token is given, never a hard error.
+RE_PLACEHOLDER_TOKEN = re.compile(r"shpat_([0-9A-Za-z])\1+(?![0-9A-Za-z])")
+DEFAULT_SHOPIFY_STORE = "4e1075.myshopify.com"
+DEFAULT_SHOPIFY_VERSION = "2026-04"
 RE_EMPTY_SHOPIFY_HEADER = re.compile(r'("X-Shopify-Access-Token"\s*:\s*)""')
 
 SHOPIFY_HEADER = "x-shopify-access-token"

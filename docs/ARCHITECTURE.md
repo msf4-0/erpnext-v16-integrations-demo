@@ -118,6 +118,8 @@ by `setup/up` / `setup/setup`, and it is the one moving part that is not a conta
 | `item_tracking`, `metabase_integration`, `barcode_shrdc` source | `./repos/*` on the host | bind mount |
 | frappe, erpnext, shopify, venv, pip packages, redis-server | inside the image | image layer |
 | `*.pth`, `/assets/<app>` symlinks, DB grant | container layer | **rebuilt on every start** by the `bench` `command:` |
+| Flow daemon socket/PID (`flow-server/`) | `bench` container layer | **recreated on every boot** |
+| Flow session transcripts | `sites/<site>/private/flow/` (`bench_sites`) | named volume |
 | Planner timers (`timers.json`) | `scheduler` container layer | **no volume** |
 | ngrok tunnel + webhook URLs | host process + `Webhook` records in the DB | **not durable** |
 
@@ -148,8 +150,31 @@ is `setup/setup`, not `setup/up` (2–4 min, no rebuild).
   clone is therefore *not* a working stack — this is why `bake/README.md` no
   longer claims otherwise.
 - **Existing volume**: the container's `command:` block re-asserts the DB grant,
-  rewrites the `.pth` files, recreates `/assets/<app>` aliases, then starts
-  `bench schedule`, a worker, and `bench serve`. No manual step needed.
+  rewrites the `.pth` files, recreates `/assets/<app>` aliases, runs
+  `bench flow-server setup` (idempotent), then starts `bench schedule`, a worker,
+  and `bench serve`. No manual step needed.
+
+## Frappe Flow (v16.60+)
+
+Flow chats do not run inside the web process. The `bench` container starts a
+bench-local daemon (`env/bin/flow serve`) on a unix socket at
+`flow-server/flow.sock`. `bench flow-server setup` provisions
+`sites/<site>/site_config.json:flow_server_secret` on first use, launches the
+daemon, and mirrors its extension tools. The compose `command:` runs that setup
+on every container start, so a plain restart is enough.
+
+The image bakes `procps` because the daemon lifecycle shells out to `ps` to
+avoid signalling a reused PID. Without it, `bench flow-server setup/restart/stop`
+fail with `FileNotFoundError: 'ps'` as soon as `flow-server/daemon.pid` exists
+(which it does after any restart of the same container).
+
+Logs: `logs/flow-server.log` (daemon) and `logs/flow-server-boot.log` (boot
+hook). Status and manual recovery:
+
+```bash
+docker exec comp_demo-bench-1 bash -lc 'cd /home/frappe/frappe-bench && bench flow-server status'
+docker exec comp_demo-bench-1 bash -lc 'cd /home/frappe/frappe-bench && bench flow-server setup'
+```
 
 ## What proves a feature works
 
