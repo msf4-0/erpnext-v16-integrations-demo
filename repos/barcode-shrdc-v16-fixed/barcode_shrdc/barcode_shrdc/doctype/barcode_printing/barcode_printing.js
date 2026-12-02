@@ -202,14 +202,22 @@ frappe.ui.form.on('Barcode Printing', {
 
 		let used = [];
 		let created_total = 0;
+		let notes = [];
 
 		const finish = () => {
 			frm.refresh_field("items");
 			if (created_total) {
 				frappe.show_alert({
-					message: __("{0} new serial number(s) created.", [created_total]),
+					message: __("{0} new unit serial(s) created.", [created_total]),
 					indicator: "green"
 				}, 7);
+			}
+			if (notes.length) {
+				frappe.msgprint({
+					title: __("Some rows got fewer serial labels"),
+					indicator: "orange",
+					message: notes.map(n => frappe.utils.escape_html(n)).join("<br><br>")
+				});
 			}
 		};
 
@@ -226,7 +234,7 @@ frappe.ui.form.on('Barcode Printing', {
 				args: {
 					item_code: d.item_code,
 					qty: qty,
-					warehouse: d.s_warehouse || d.t_warehouse || "",
+					warehouse: d.warehouse || frm.doc.warehouse || "",
 					exclude: used
 				},
 				freeze: true,
@@ -235,6 +243,7 @@ frappe.ui.form.on('Barcode Printing', {
 					const res = r.message || {};
 					const serials = res.serials || [];
 					created_total += cint(res.created || 0);
+					if (res.message) notes.push(res.message);
 
 					const values = {};
 					if (serials.length) {
@@ -341,10 +350,10 @@ frappe.ui.form.on('Barcode Printing', {
 	},
 	set_serial_no: function(frm, cdt, cdn, callback) {
 		var d = frappe.model.get_doc(cdt, cdn);
-		if(!d.item_code && !d.s_warehouse && !d.qty) return;
+		if(!d.item_code) return;
 		var	args = {
 			'item_code'	: d.item_code,
-			'warehouse'	: cstr(d.s_warehouse),
+			'warehouse'	: cstr(d.warehouse || frm.doc.warehouse),
 			'stock_qty'		: d.transfer_qty
 		};
 		frappe.call({
@@ -364,7 +373,7 @@ frappe.ui.form.on('Barcode Printing', {
 				} else if (!r.exe && d.has_serial_no) {
 					frappe.show_alert({
 						message: __("No available serial numbers for {0} ({1}). Create them via a Purchase Receipt or Stock Entry first.",
-							[d.item_code, d.s_warehouse || __("any warehouse")]),
+							[d.item_code, d.warehouse || frm.doc.warehouse || __("any warehouse")]),
 						indicator: "orange"
 					}, 7);
 				}
@@ -386,19 +395,18 @@ frappe.ui.form.on('Barcode Printing', {
 				erpnext.stock.select_batch_and_serial_no(frm, d);
 				return;
 			}
-			if (!info.has_serial_no) return;
-			frm.events.open_serial_dialog(frm, cdt, cdn);
+			frm.events.open_serial_dialog(frm, cdt, cdn, true);
 		});
 	},
 
-	open_serial_dialog: function(frm, cdt, cdn) {
+	open_serial_dialog: function(frm, cdt, cdn, quiet) {
 		const d = locals[cdt][cdn];
 		if (!d.item_code) {
 			frappe.msgprint(__("Select an item first."));
 			return;
 		}
 
-		const warehouse = d.s_warehouse || d.t_warehouse || "";
+		const warehouse = d.warehouse || frm.doc.warehouse || "";
 
 		frappe.call({
 			method: "barcode_shrdc.barcode_shrdc.doctype.barcode_printing.barcode_printing.get_serial_summary",
@@ -407,21 +415,46 @@ frappe.ui.form.on('Barcode Printing', {
 				const summary = r.message || {};
 				if (!summary.item_code) return;
 
+				const mode = summary.mode;
+				if (mode === "none" || mode === "batch") {
+					if (!quiet) {
+						frappe.msgprint(mode === "batch"
+							? __("{0} is batch-tracked: its label is the batch number.", [d.item_code])
+							: __("{0} is not a stock item, so it has no serial numbers.", [d.item_code]));
+					}
+					return;
+				}
+
 				const existing = summary.existing || [];
+				const can_create = cint(summary.can_create || 0);
 				const qty = flt(d.qty) || existing.length || 1;
 				const scope = warehouse || __("stock");
+				const esc = frappe.utils.escape_html;
+
+				let lines = [];
+				if (mode === "serial") {
+					lines.push(existing.length
+						? __("{0} ERPNext serial number(s) available in {1}.", [existing.length, esc(scope)])
+						: __("No ERPNext serial numbers of this item are in {0}.", [esc(scope)]));
+					lines.push(__("New serial numbers are made by Purchase Receipts and production, not by printing labels."));
+				} else {
+					lines.push(existing.length
+						? __("{0} unit serial(s) in {1}.", [existing.length, esc(scope)])
+						: __("No unit serials of this item are in {0} yet.", [esc(scope)]));
+					lines.push(can_create
+						? __("{0} more unit(s) in stock have no serial yet and can get one now. No stock is posted.", [can_create])
+						: __("Every unit in stock already has a serial."));
+				}
+
+				if (quiet && !existing.length && !can_create) return;
 
 				const dlg = new frappe.ui.Dialog({
-					title: __("Serial Numbers — {0}", [d.item_code]),
+					title: __("Serial Numbers — {0}", [esc(d.item_code)]),
 					fields: [
 						{
 							fieldtype: "HTML",
 							fieldname: "summary",
-							options: `<p class="text-muted" style="margin-bottom:10px">${
-								existing.length
-									? __("{0} existing serial number(s) available in {1}.", [existing.length, scope])
-									: __("No serial numbers exist yet for this item.")
-							}</p>`,
+							options: `<p class="text-muted" style="margin-bottom:10px">${lines.join("<br>")}</p>`,
 						},
 						{
 							fieldname: "qty",
@@ -429,15 +462,19 @@ frappe.ui.form.on('Barcode Printing', {
 							label: __("Quantity"),
 							reqd: 1,
 							default: qty,
-							description: __("How many serial numbers to use or create"),
+							description: can_create
+								? __("How many serial labels to use or create")
+								: __("How many serial labels to use"),
 						},
 					],
-					primary_action_label: __("Create new serial numbers"),
-					primary_action(values) {
+				});
+
+				if (can_create) {
+					dlg.set_primary_action(__("Create new unit serials"), (values) => {
 						dlg.hide();
 						frm.events.create_item_serials(frm, cdt, cdn, values.qty);
-					},
-				});
+					});
+				}
 
 				dlg.set_secondary_action(__("Use existing ({0})", [existing.length]), () => {
 					const values = dlg.get_values();
@@ -456,14 +493,14 @@ frappe.ui.form.on('Barcode Printing', {
 			method: "barcode_shrdc.barcode_shrdc.doctype.barcode_printing.barcode_printing.get_serial_no",
 			args: {
 				item_code: d.item_code,
-				warehouse: d.s_warehouse || d.t_warehouse || "",
+				warehouse: d.warehouse || frm.doc.warehouse || "",
 				stock_qty: qty,
 			},
 			callback: (r) => {
 				const text = (r.message || "").trim();
 				if (!text) {
 					frappe.msgprint(
-						__("No existing serial numbers were found for {0}. Use “Create new serial numbers” instead.", [d.item_code])
+						__("No existing serial numbers were found for {0}. Open Serial Numbers to see what can be created.", [d.item_code])
 					);
 					return;
 				}
@@ -482,7 +519,7 @@ frappe.ui.form.on('Barcode Printing', {
 			args: {
 				item_code: d.item_code,
 				qty: qty,
-				warehouse: d.s_warehouse || d.t_warehouse || "",
+				warehouse: d.warehouse || frm.doc.warehouse || "",
 			},
 			freeze: true,
 			freeze_message: __("Creating serial numbers…"),
@@ -491,7 +528,7 @@ frappe.ui.form.on('Barcode Printing', {
 				if (!res.serials || !res.serials.length) return;
 				frappe.show_alert(
 					{
-						message: __("{0} serial number(s) created ({1}).", [res.serials.length, res.stock_entry]),
+						message: __("{0} unit serial(s) created. No stock was posted.", [res.serials.length]),
 						indicator: "green",
 					},
 					7

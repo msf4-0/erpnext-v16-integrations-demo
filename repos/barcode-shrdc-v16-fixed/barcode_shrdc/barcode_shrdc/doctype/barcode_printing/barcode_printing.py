@@ -191,211 +191,238 @@ def se_make_barcode(source_name, target_doc=None):
 
 	return _fill_barcodes(doclist)
 
-@frappe.whitelist()
-def get_serial_no(item_code, warehouse=None, stock_qty=None):
-	"""Available (Active) serial numbers for an item, newline separated.
+SERIAL_ROLES = ("System Manager", "Stock Manager", "Stock User", "Manufacturing Manager")
 
-	ERPNext v16 replaced ``erpnext.stock.get_item_details.get_serial_no`` with a
-	stub (``def get_serial_no(_args, serial_nos=None, sales_order=None): return
-	serial_nos or []``). Calling it the v13/v14 way now fails with
-	``TypeError: get_serial_no() missing 1 required positional argument:
-	'_args'`` and, even when called correctly, it never returns any serials.
+
+def _item_info(item_code):
+	return frappe.db.get_value(
+		"Item",
+		item_code,
+		["name", "item_name", "has_serial_no", "has_batch_no", "is_stock_item", "serial_no_series"],
+		as_dict=True,
+	)
+
+
+def _serial_mode(item):
+	"""How an item gets per-unit labels without ever changing the Item.
+
+	serial: ERPNext Serial Nos, made only by real receipts and production.
+	unit:   item_tracking unit serials (e.g. CS-00916) for the units in stock.
+	batch:  batch items are labelled by batch number.
 	"""
-	if not item_code:
-		return ""
+	if not item or not item.is_stock_item:
+		return "none"
+	if item.has_serial_no:
+		return "serial"
+	if item.has_batch_no:
+		return "batch"
+	if frappe.db.exists("DocType", "Tracked Item"):
+		return "unit"
+	return "none"
 
+
+def _erpnext_serials(item_code, warehouse=None):
 	filters = {"item_code": item_code, "status": "Active"}
 	if warehouse:
 		filters["warehouse"] = warehouse
+	return frappe.get_all("Serial No", filters=filters, pluck="name", order_by="creation asc")
 
-	kwargs = {
-		"filters": filters,
-		"pluck": "name",
-		"order_by": "creation asc",
-	}
 
+def _unit_serials(item_code, warehouse=None):
+	filters = {"item_code": item_code, "current_status": "In Stock", "serial_no": ["is", "set"]}
+	if warehouse:
+		filters["current_warehouse"] = warehouse
+	return frappe.get_all("Tracked Item", filters=filters, pluck="serial_no", order_by="serial_no asc")
+
+
+def _untracked_stock(item_code, warehouse=None):
+	"""Units in the ERPNext ledger that have no unit serial yet, per warehouse."""
+	bin_filters = {"item_code": item_code, "actual_qty": [">", 0]}
+	if warehouse:
+		bin_filters["warehouse"] = warehouse
+	room = []
+	for b in frappe.get_all("Bin", filters=bin_filters, fields=["warehouse", "actual_qty"], order_by="warehouse asc"):
+		tracked = frappe.db.count(
+			"Tracked Item",
+			{"item_code": item_code, "current_status": "In Stock", "current_warehouse": b.warehouse},
+		)
+		free = int(frappe.utils.flt(b.actual_qty)) - tracked
+		if free > 0:
+			room.append((b.warehouse, free))
+	return room
+
+
+def _existing_serials(item, warehouse=None):
+	mode = _serial_mode(item)
+	if mode == "serial":
+		return _erpnext_serials(item.name, warehouse)
+	if mode == "unit":
+		return _unit_serials(item.name, warehouse)
+	return []
+
+
+def _require_serial_role():
+	if frappe.session.user == "Administrator":
+		return
+	if not set(SERIAL_ROLES) & set(frappe.get_roles()):
+		frappe.throw(frappe._("Only stock or manufacturing users can create serial numbers."), frappe.PermissionError)
+
+
+@frappe.whitelist()
+def get_serial_no(item_code, warehouse=None, stock_qty=None):
+	"""Available serials for an item, newline separated.
+
+	ERPNext Serial Nos for serial-numbered items, item_tracking unit serials for
+	the other stock items (ERPNext v16's own get_serial_no is a stub).
+	"""
+	item = _item_info(item_code) if item_code else None
+	if not item:
+		return ""
+	serials = _existing_serials(item, warehouse or None)
 	try:
 		limit = int(float(stock_qty)) if stock_qty else 0
 	except (TypeError, ValueError):
 		limit = 0
 	if limit > 0:
-		kwargs["limit_page_length"] = limit
-
-	return "\n".join(frappe.get_all("Serial No", **kwargs))
-
-
-def _default_warehouse():
-	company = frappe.defaults.get_user_default("Company") or frappe.db.get_value("Company", {}, "name")
-	return frappe.db.get_value(
-		"Warehouse",
-		{"company": company, "is_group": 0, "disabled": 0},
-		"name",
-		order_by="creation asc",
-	)
+		serials = serials[:limit]
+	return "\n".join(serials)
 
 
 @frappe.whitelist()
 def get_serial_summary(item_code, warehouse=None):
-	"""What the serial chooser needs: is the item tracked and what serials exist."""
-	if not item_code:
-		return {}
-
-	item = frappe.db.get_value(
-		"Item",
-		item_code,
-		["item_name", "has_serial_no", "has_batch_no", "is_stock_item", "serial_no_series"],
-		as_dict=True,
-	)
+	"""What the serial chooser needs: how the item is serialised, what exists, what can be added."""
+	item = _item_info(item_code) if item_code else None
 	if not item:
 		return {}
-
-	existing = [s for s in (get_serial_no(item_code, warehouse, None) or "").split("\n") if s]
+	warehouse = warehouse or None
+	mode = _serial_mode(item)
+	existing = _existing_serials(item, warehouse)
+	can_create = sum(n for _, n in _untracked_stock(item_code, warehouse)) if mode == "unit" else 0
 	return {
 		"item_code": item_code,
 		"item_name": item.item_name,
+		"mode": mode,
 		"has_serial_no": item.has_serial_no,
 		"has_batch_no": item.has_batch_no,
 		"is_stock_item": item.is_stock_item,
 		"serial_no_series": item.serial_no_series,
 		"existing": existing,
 		"existing_count": len(existing),
+		"can_create": can_create,
 	}
 
 
-def _ensure_serial_series(item):
-	"""Turn on serial tracking + a numbering series for an item that lacks one."""
-	if item.has_serial_no and item.serial_no_series:
-		return item.serial_no_series
-
-	item.has_serial_no = 1
-	if not item.serial_no_series:
-		item.serial_no_series = (item.name or item.item_code) + "-.####"
-	item.flags.ignore_permissions = True
-	item.save()
-	return item.serial_no_series
-
-
-def _register_tracked_items(item_code, serials, warehouse):
-	"""Mirror new serial numbers into the Item Tracking app (when installed)."""
-	if not frappe.db.exists("DocType", "Tracked Item"):
-		return []
-
-	created = []
-	for serial in serials:
-		if frappe.db.exists("Tracked Item", serial):
-			continue
-		doc = frappe.new_doc("Tracked Item")
-		doc.tracking_id = serial
-		doc.item_code = item_code
-		doc.current_warehouse = warehouse
-		doc.current_status = "In Stock"
-		doc.flags.ignore_permissions = True
-		doc.insert()
-		created.append(doc.name)
-	return created
+def _no_create_message(item, mode, warehouse=None):
+	scope = warehouse or frappe._("any warehouse")
+	if mode == "serial":
+		return frappe._(
+			"Serial numbers of {0} are made by its Purchase Receipts and production. "
+			"Barcode Printing only prints the ones that exist in {1}."
+		).format(item.name, scope)
+	if mode == "batch":
+		return frappe._("{0} is batch-tracked: its label is the batch number, not a serial.").format(item.name)
+	if mode == "unit":
+		return frappe._(
+			"Every unit of {0} in {1} already has a unit serial. New units get theirs when they are received or produced."
+		).format(item.name, scope)
+	return frappe._("{0} is not a stock item, so it has no serial numbers.").format(item.name)
 
 
 @frappe.whitelist()
 def create_serials(item_code, qty, warehouse=None):
-	"""Mint `qty` new serial numbers for an item, and register them as Tracked Items.
+	"""Give `qty` units in stock their own unit serial (item_tracking).
 
-	ERPNext v16 only lets a stock transaction create Serial No records, so a
-	zero-valuation Material Receipt is submitted for the requested quantity.
+	Never changes the Item and never posts stock: ERPNext refuses to turn on
+	Has Serial No once an item has submitted transactions, and labels must not
+	add inventory. Serial-numbered items keep ERPNext's serials.
 	"""
+	_require_serial_role()
 	qty = int(frappe.utils.flt(qty))
 	if qty < 1:
 		frappe.throw(frappe._("Quantity must be at least 1"))
-	if not item_code:
+	item = _item_info(item_code) if item_code else None
+	if not item:
 		frappe.throw(frappe._("Item Code is required"))
 
-	item = frappe.get_doc("Item", item_code)
-	if not item.is_stock_item:
+	warehouse = warehouse or None
+	mode = _serial_mode(item)
+	if mode != "unit":
+		frappe.throw(_no_create_message(item, mode, warehouse))
+
+	room = _untracked_stock(item_code, warehouse)
+	free = sum(n for _, n in room)
+	if free < qty:
+		if not free:
+			frappe.throw(_no_create_message(item, mode, warehouse))
 		frappe.throw(
-			frappe._("Item {0} is not a stock item, so serial numbers cannot be created for it.").format(item_code)
+			frappe._("Only {0} unit(s) of {1} in {2} have no unit serial yet, so {3} cannot be created.").format(
+				free, item_code, warehouse or frappe._("stock"), qty
+			)
 		)
 
-	frappe.db.set_value("Stock Settings", "Stock Settings", "enable_serial_and_batch_no_for_item", 1)
-	series = _ensure_serial_series(item)
+	from item_tracking.item_tracking.doctype.tracked_item.tracked_item import create_tracked_units
 
-	warehouse = warehouse or _default_warehouse()
-	if not warehouse:
-		frappe.throw(frappe._("Please set a warehouse before creating serial numbers."))
+	names = []
+	need = qty
+	for wh, n in room:
+		take = min(n, need)
+		names += create_tracked_units(item_code, take, wh, "In Stock")
+		need -= take
+		if not need:
+			break
 
-	se = frappe.new_doc("Stock Entry")
-	se.stock_entry_type = "Material Receipt"
-	se.purpose = "Material Receipt"
-	se.company = frappe.db.get_value("Warehouse", warehouse, "company")
-	se.remark = "Serial numbers created from Barcode Printing for {0}".format(item_code)
-	se.append(
-		"items",
-		{
-			"item_code": item_code,
-			"item_name": item.item_name,
-			"qty": qty,
-			"uom": item.stock_uom,
-			"stock_uom": item.stock_uom,
-			"conversion_factor": 1,
-			"t_warehouse": warehouse,
-			"basic_rate": item.valuation_rate or 0,
-			"allow_zero_valuation_rate": 1,
-		},
-	)
-	se.flags.ignore_permissions = True
-	se.insert()
-	se.submit()
-
-	serials = frappe.get_all(
-		"Serial No",
-		filters={"item_code": item_code, "warehouse": warehouse, "status": "Active"},
-		pluck="name",
-		order_by="creation desc",
-		limit_page_length=qty,
-	)
-	serials = sorted(serials)
-	tracked = _register_tracked_items(item_code, serials, warehouse)
+	serials = sorted(frappe.get_all("Tracked Item", filters={"name": ["in", names]}, pluck="serial_no"))
 	frappe.db.commit()
-
 	return {
 		"serials": serials,
 		"serials_text": "\n".join(serials),
-		"tracked": tracked,
-		"stock_entry": se.name,
-		"series": series,
+		"tracked": names,
+		"mode": mode,
 	}
 
 
 @frappe.whitelist()
 def ensure_serials(item_code, qty, warehouse=None, exclude=None):
-	"""Return `qty` serials for an item, creating whatever is missing.
+	"""Return up to `qty` serials for an item for the "Get Items Barcode" button.
 
-	Used by the "Get Items Barcode" button so one click always yields unique
-	serial labels, whether or not the item already has serial numbers.
+	Existing serials are used first. Only items on unit serials get new ones,
+	and only for units actually in stock.
 	"""
 	qty = int(frappe.utils.flt(qty or 0)) or 1
 	exclude = frappe.parse_json(exclude) if isinstance(exclude, str) else (exclude or [])
 	excluded = {frappe.utils.cstr(x) for x in exclude if x}
+	warehouse = warehouse or None
 
-	warehouse = warehouse or _default_warehouse()
+	item = _item_info(item_code) if item_code else None
+	if not item:
+		return {"serials": [], "serials_text": "", "created": 0}
+	mode = _serial_mode(item)
 
 	def _available():
-		values = (get_serial_no(item_code, warehouse, None) or "").split("\n")
-		return [s for s in values if s and s not in excluded]
+		return [s for s in _existing_serials(item, warehouse) if s not in excluded]
 
 	available = _available()
 	created = 0
-	if len(available) < qty:
-		created = qty - len(available)
-		create_serials(item_code, created, warehouse)
-		available = _available()
+	if len(available) < qty and mode == "unit":
+		free = sum(n for _, n in _untracked_stock(item_code, warehouse))
+		add = min(qty - len(available), free)
+		if add > 0:
+			create_serials(item_code, add, warehouse)
+			created = add
+			available = _available()
 
 	serials = available[:qty]
-	_register_tracked_items(item_code, serials, warehouse)
-	frappe.db.commit()
-
+	message = ""
+	if len(serials) < qty:
+		message = frappe._("{0}: {1} of {2} serial label(s) available. {3}").format(
+			item_code, len(serials), qty, _no_create_message(item, mode, warehouse)
+		)
 	return {
 		"serials": serials,
 		"serials_text": "\n".join(serials),
 		"created": created,
+		"mode": mode,
+		"message": message,
 	}
 
 
