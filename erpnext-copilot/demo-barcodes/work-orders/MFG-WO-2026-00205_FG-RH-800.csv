@@ -1,0 +1,22 @@
+work_order,production_item,wo_qty,item_code,item_name,scan_mode,batch_no,tracking_id,barcode,qty,uom,label_file,note
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0016,MOT-00824,1,Nos,units/SA-MOT-S/SA-MOT-S-0016.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0017,MOT-00825,1,Nos,units/SA-MOT-S/SA-MOT-S-0017.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0018,MOT-00826,1,Nos,units/SA-MOT-S/SA-MOT-S-0018.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0019,MOT-00827,1,Nos,units/SA-MOT-S/SA-MOT-S-0019.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0020,MOT-00828,1,Nos,units/SA-MOT-S/SA-MOT-S-0020.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0006,HSG-00804,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0006.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0007,HSG-00805,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0007.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0008,HSG-00806,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0008.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0009,HSG-00807,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0009.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0010,HSG-00808,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0010.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0016,HARN-00764,1,Nos,units/SA-HARN-S/SA-HARN-S-0016.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0017,HARN-00765,1,Nos,units/SA-HARN-S/SA-HARN-S-0017.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0018,HARN-00766,1,Nos,units/SA-HARN-S/SA-HARN-S-0018.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0019,HARN-00767,1,Nos,units/SA-HARN-S/SA-HARN-S-0019.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0020,HARN-00768,1,Nos,units/SA-HARN-S/SA-HARN-S-0020.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HMECH-RH,Hammer Mechanism Assembly,"Scan item, then quantity",,,SA-HMECH-RH,5.0,Nos,items/SA-HMECH-RH.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-SIDE-HDL,Auxiliary Side Handle with Depth Gauge,"Scan item, then quantity",,,RM-SIDE-HDL,5.0,Nos,items/RM-SIDE-HDL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-SCREW-KIT,Housing Screw Kit M4,"Scan item, then quantity",,,RM-SCREW-KIT,5.0,Set,items/RM-SCREW-KIT.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-LABEL,Rating Label & Warning Decal Set,"Scan item, then quantity",,,RM-LABEL,5.0,Set,items/RM-LABEL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-MANUAL,User Manual (EN/BM),"Scan item, then quantity",,,RM-MANUAL,5.0,Nos,items/RM-MANUAL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-CASE-BMC,Blow-Moulded Carry Case,"Scan item, then quantity",,,RM-CASE-BMC,5.0,Nos,items/RM-CASE-BMC.png,"no batch or unit label: scan the item code, then enter the quantity"

@@ -1,0 +1,27 @@
+work_order,production_item,wo_qty,item_code,item_name,scan_mode,batch_no,tracking_id,barcode,qty,uom,label_file,note
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0011,00000819,1,Nos,units/SA-MOT-S/SA-MOT-S-0011.png,SN-00000819
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0012,00000820,1,Nos,units/SA-MOT-S/SA-MOT-S-0012.png,SN-00000820
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0013,00000821,1,Nos,units/SA-MOT-S/SA-MOT-S-0013.png,SN-00000821
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0014,00000822,1,Nos,units/SA-MOT-S/SA-MOT-S-0014.png,SN-00000822
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0015,00000823,1,Nos,units/SA-MOT-S/SA-MOT-S-0015.png,SN-00000823
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0006,00000784,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0006.png,SN-00000784
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0007,00000785,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0007.png,SN-00000785
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0008,00000786,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0008.png,SN-00000786
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0009,00000787,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0009.png,SN-00000787
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0010,00000788,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0010.png,SN-00000788
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0011,00000759,1,Nos,units/SA-HARN-S/SA-HARN-S-0011.png,SN-00000759
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0012,00000760,1,Nos,units/SA-HARN-S/SA-HARN-S-0012.png,SN-00000760
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0013,00000761,1,Nos,units/SA-HARN-S/SA-HARN-S-0013.png,SN-00000761
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0014,00000762,1,Nos,units/SA-HARN-S/SA-HARN-S-0014.png,SN-00000762
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0015,00000763,1,Nos,units/SA-HARN-S/SA-HARN-S-0015.png,SN-00000763
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0006,00000734,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0006.png,SN-00000734
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0007,00000735,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0007.png,SN-00000735
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0008,00000736,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0008.png,SN-00000736
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0009,00000737,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0009.png,SN-00000737
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0010,00000738,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0010.png,SN-00000738
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-CHUCK-13-B,Keyless Chuck 13mm,"Scan batch label, then quantity",00000840,,00000840,5.0,Nos,batches/00000840.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-SIDE-HDL-B,Auxiliary Side Handle with Depth Gauge,"Scan batch label, then quantity",00000844,,00000844,5.0,Nos,batches/00000844.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-SCREW-KIT-B,Housing Screw Kit M4,"Scan batch label, then quantity",00000843,,00000843,5.0,Set,batches/00000843.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-BOX-S-B,Carton Box (Drill / Rotary Hammer),"Scan batch label, then quantity",00000839,,00000839,5.0,Nos,batches/00000839.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-LABEL-B,Rating Label & Warning Decal Set (batch),"Scan batch label, then quantity",00000841,,00000841,5.0,Set,batches/00000841.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-MANUAL-B,User Manual (EN/BM) (batch),"Scan batch label, then quantity",00000842,,00000842,5.0,Nos,batches/00000842.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
