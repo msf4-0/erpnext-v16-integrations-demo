@@ -1,0 +1,155 @@
+work_order,production_item,wo_qty,item_code,item_name,scan_mode,batch_no,tracking_id,barcode,qty,uom,label_file,note
+MFG-WO-2026-00223,GO-KART,3.0,FRM-001,Frame,Scan every unit,,FRM-001-0075,FRM-001-0075,1,Nos,units/FRM-001/FRM-001-0075.png,ERPNext serial number
+MFG-WO-2026-00223,GO-KART,3.0,FRM-001,Frame,Scan every unit,,FRM-001-0076,FRM-001-0076,1,Nos,units/FRM-001/FRM-001-0076.png,ERPNext serial number
+MFG-WO-2026-00223,GO-KART,3.0,FRM-001,Frame,Scan every unit,,FRM-001-0077,FRM-001-0077,1,Nos,units/FRM-001/FRM-001-0077.png,ERPNext serial number
+MFG-WO-2026-00223,GO-KART,3.0,STR-001,Steering Wheel,Scan every unit,,STR-001-0017,00000850,1,Nos,units/STR-001/STR-001-0017.png,SN-00000850
+MFG-WO-2026-00223,GO-KART,3.0,STR-001,Steering Wheel,Scan every unit,,STR-001-0018,00000851,1,Nos,units/STR-001/STR-001-0018.png,SN-00000851
+MFG-WO-2026-00223,GO-KART,3.0,STR-001,Steering Wheel,Scan every unit,,STR-001-0019,00000852,1,Nos,units/STR-001/STR-001-0019.png,SN-00000852
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0037,00000873,1,Nos,units/WHL-001/WHL-001-0037.png,SN-00000873
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0038,00000874,1,Nos,units/WHL-001/WHL-001-0038.png,SN-00000874
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0039,00000875,1,Nos,units/WHL-001/WHL-001-0039.png,SN-00000875
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0040,00000876,1,Nos,units/WHL-001/WHL-001-0040.png,SN-00000876
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0041,00000877,1,Nos,units/WHL-001/WHL-001-0041.png,SN-00000877
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0042,00000878,1,Nos,units/WHL-001/WHL-001-0042.png,SN-00000878
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0043,00000879,1,Nos,units/WHL-001/WHL-001-0043.png,SN-00000879
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0044,00000880,1,Nos,units/WHL-001/WHL-001-0044.png,SN-00000880
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0045,00000881,1,Nos,units/WHL-001/WHL-001-0045.png,SN-00000881
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0046,00000882,1,Nos,units/WHL-001/WHL-001-0046.png,SN-00000882
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0047,00000883,1,Nos,units/WHL-001/WHL-001-0047.png,SN-00000883
+MFG-WO-2026-00223,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0048,00000884,1,Nos,units/WHL-001/WHL-001-0048.png,SN-00000884
+MFG-WO-2026-00223,GO-KART,3.0,SEAT-001,Seat,Scan every unit,,SEAT-001-0007,SEAT-001-0007,1,Nos,units/SEAT-001/SEAT-001-0007.png,ERPNext serial number
+MFG-WO-2026-00223,GO-KART,3.0,SEAT-001,Seat,Scan every unit,,SEAT-001-0008,SEAT-001-0008,1,Nos,units/SEAT-001/SEAT-001-0008.png,ERPNext serial number
+MFG-WO-2026-00223,GO-KART,3.0,SEAT-001,Seat,Scan every unit,,SEAT-001-0009,SEAT-001-0009,1,Nos,units/SEAT-001/SEAT-001-0009.png,ERPNext serial number
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0026,00000834,1,Nos,units/SA-MOT-S/SA-MOT-S-0026.png,SN-00000834
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0027,00000835,1,Nos,units/SA-MOT-S/SA-MOT-S-0027.png,SN-00000835
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0028,00000836,1,Nos,units/SA-MOT-S/SA-MOT-S-0028.png,SN-00000836
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0029,00000837,1,Nos,units/SA-MOT-S/SA-MOT-S-0029.png,SN-00000837
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0030,00000838,1,Nos,units/SA-MOT-S/SA-MOT-S-0030.png,SN-00000838
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0016,00000794,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0016.png,SN-00000794
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0017,00000795,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0017.png,SN-00000795
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0018,00000796,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0018.png,SN-00000796
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0019,00000797,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0019.png,SN-00000797
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0020,00000798,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0020.png,SN-00000798
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0026,00000774,1,Nos,units/SA-HARN-S/SA-HARN-S-0026.png,SN-00000774
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0027,00000775,1,Nos,units/SA-HARN-S/SA-HARN-S-0027.png,SN-00000775
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0028,00000776,1,Nos,units/SA-HARN-S/SA-HARN-S-0028.png,SN-00000776
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0029,00000777,1,Nos,units/SA-HARN-S/SA-HARN-S-0029.png,SN-00000777
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0030,00000778,1,Nos,units/SA-HARN-S/SA-HARN-S-0030.png,SN-00000778
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0016,00000744,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0016.png,SN-00000744
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0017,00000745,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0017.png,SN-00000745
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0018,00000746,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0018.png,SN-00000746
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0019,00000747,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0019.png,SN-00000747
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0020,00000748,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0020.png,SN-00000748
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,RM-CHUCK-13-B,Keyless Chuck 13mm,"Scan batch label, then quantity",00000840,,00000840,5.0,Nos,batches/00000840.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,RM-SIDE-HDL-B,Auxiliary Side Handle with Depth Gauge,"Scan batch label, then quantity",00000844,,00000844,5.0,Nos,batches/00000844.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,RM-SCREW-KIT-B,Housing Screw Kit M4,"Scan batch label, then quantity",00000843,,00000843,5.0,Set,batches/00000843.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,RM-BOX-S-B,Carton Box (Drill / Rotary Hammer),"Scan batch label, then quantity",00000839,,00000839,5.0,Nos,batches/00000839.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,RM-LABEL-B,Rating Label & Warning Decal Set (batch),"Scan batch label, then quantity",00000841,,00000841,5.0,Set,batches/00000841.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00203,FG-DRL-800-B,5.0,RM-MANUAL-B,User Manual (EN/BM) (batch),"Scan batch label, then quantity",00000842,,00000842,5.0,Nos,batches/00000842.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0021,00000829,1,Nos,units/SA-MOT-S/SA-MOT-S-0021.png,SN-00000829
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0022,00000830,1,Nos,units/SA-MOT-S/SA-MOT-S-0022.png,SN-00000830
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0023,00000831,1,Nos,units/SA-MOT-S/SA-MOT-S-0023.png,SN-00000831
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0024,00000832,1,Nos,units/SA-MOT-S/SA-MOT-S-0024.png,SN-00000832
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0025,00000833,1,Nos,units/SA-MOT-S/SA-MOT-S-0025.png,SN-00000833
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0011,00000789,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0011.png,SN-00000789
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0012,00000790,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0012.png,SN-00000790
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0013,00000791,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0013.png,SN-00000791
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0014,00000792,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0014.png,SN-00000792
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0015,00000793,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0015.png,SN-00000793
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0021,00000769,1,Nos,units/SA-HARN-S/SA-HARN-S-0021.png,SN-00000769
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0022,00000770,1,Nos,units/SA-HARN-S/SA-HARN-S-0022.png,SN-00000770
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0023,00000771,1,Nos,units/SA-HARN-S/SA-HARN-S-0023.png,SN-00000771
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0024,00000772,1,Nos,units/SA-HARN-S/SA-HARN-S-0024.png,SN-00000772
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0025,00000773,1,Nos,units/SA-HARN-S/SA-HARN-S-0025.png,SN-00000773
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0011,00000739,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0011.png,SN-00000739
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0012,00000740,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0012.png,SN-00000740
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0013,00000741,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0013.png,SN-00000741
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0014,00000742,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0014.png,SN-00000742
+MFG-WO-2026-00204,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0015,00000743,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0015.png,SN-00000743
+MFG-WO-2026-00204,FG-DRL-800,5.0,RM-CHUCK-13-B,Keyless Chuck 13mm,"Scan batch label, then quantity",00000840,,00000840,5.0,Nos,batches/00000840.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00204,FG-DRL-800,5.0,RM-SIDE-HDL-B,Auxiliary Side Handle with Depth Gauge,"Scan batch label, then quantity",00000844,,00000844,5.0,Nos,batches/00000844.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00204,FG-DRL-800,5.0,RM-SCREW-KIT-B,Housing Screw Kit M4,"Scan batch label, then quantity",00000843,,00000843,5.0,Set,batches/00000843.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00204,FG-DRL-800,5.0,RM-BOX-S-B,Carton Box (Drill / Rotary Hammer),"Scan batch label, then quantity",00000839,,00000839,5.0,Nos,batches/00000839.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00204,FG-DRL-800,5.0,RM-LABEL-B,Rating Label & Warning Decal Set (batch),"Scan batch label, then quantity",00000841,,00000841,5.0,Set,batches/00000841.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00204,FG-DRL-800,5.0,RM-MANUAL-B,User Manual (EN/BM) (batch),"Scan batch label, then quantity",00000842,,00000842,5.0,Nos,batches/00000842.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0016,00000824,1,Nos,units/SA-MOT-S/SA-MOT-S-0016.png,SN-00000824
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0017,00000825,1,Nos,units/SA-MOT-S/SA-MOT-S-0017.png,SN-00000825
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0018,00000826,1,Nos,units/SA-MOT-S/SA-MOT-S-0018.png,SN-00000826
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0019,00000827,1,Nos,units/SA-MOT-S/SA-MOT-S-0019.png,SN-00000827
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0020,00000828,1,Nos,units/SA-MOT-S/SA-MOT-S-0020.png,SN-00000828
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0006,00000804,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0006.png,SN-00000804
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0007,00000805,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0007.png,SN-00000805
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0008,00000806,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0008.png,SN-00000806
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0009,00000807,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0009.png,SN-00000807
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HSG-RH,Rotary Hammer Housing Set,Scan every unit,,SA-HSG-RH-0010,00000808,1,Nos,units/SA-HSG-RH/SA-HSG-RH-0010.png,SN-00000808
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0016,00000764,1,Nos,units/SA-HARN-S/SA-HARN-S-0016.png,SN-00000764
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0017,00000765,1,Nos,units/SA-HARN-S/SA-HARN-S-0017.png,SN-00000765
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0018,00000766,1,Nos,units/SA-HARN-S/SA-HARN-S-0018.png,SN-00000766
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0019,00000767,1,Nos,units/SA-HARN-S/SA-HARN-S-0019.png,SN-00000767
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0020,00000768,1,Nos,units/SA-HARN-S/SA-HARN-S-0020.png,SN-00000768
+MFG-WO-2026-00205,FG-RH-800,5.0,SA-HMECH-RH,Hammer Mechanism Assembly,"Scan item, then quantity",,,SA-HMECH-RH,5.0,Nos,items/SA-HMECH-RH.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-SIDE-HDL,Auxiliary Side Handle with Depth Gauge,"Scan item, then quantity",,,RM-SIDE-HDL,5.0,Nos,items/RM-SIDE-HDL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-SCREW-KIT,Housing Screw Kit M4,"Scan item, then quantity",,,RM-SCREW-KIT,5.0,Set,items/RM-SCREW-KIT.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-LABEL,Rating Label & Warning Decal Set,"Scan item, then quantity",,,RM-LABEL,5.0,Set,items/RM-LABEL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-MANUAL,User Manual (EN/BM),"Scan item, then quantity",,,RM-MANUAL,5.0,Nos,items/RM-MANUAL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00205,FG-RH-800,5.0,RM-CASE-BMC,Blow-Moulded Carry Case,"Scan item, then quantity",,,RM-CASE-BMC,5.0,Nos,items/RM-CASE-BMC.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00206,FG-CS-1400,5.0,SA-MOT-L,Motor Assembly 1400W,"Scan item, then quantity",,,SA-MOT-L,5.0,Nos,items/SA-MOT-L.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00206,FG-CS-1400,5.0,SA-HSG-CS,Circular Saw Housing & Handle Set,"Scan item, then quantity",,,SA-HSG-CS,5.0,Nos,items/SA-HSG-CS.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00206,FG-CS-1400,5.0,SA-HARN-L,Switch & Cable Harness 16A,"Scan item, then quantity",,,SA-HARN-L,5.0,Nos,items/SA-HARN-L.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00206,FG-CS-1400,5.0,SA-GUARD-CS,Blade Guard & Base Assembly,"Scan item, then quantity",,,SA-GUARD-CS,5.0,Nos,items/SA-GUARD-CS.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00206,FG-CS-1400,5.0,RM-BLADE-185,TCT Saw Blade 185mm 24T,"Scan item, then quantity",,,RM-BLADE-185,5.0,Nos,items/RM-BLADE-185.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00206,FG-CS-1400,5.0,RM-SCREW-KIT,Housing Screw Kit M4,"Scan item, then quantity",,,RM-SCREW-KIT,5.0,Set,items/RM-SCREW-KIT.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00206,FG-CS-1400,5.0,RM-LABEL,Rating Label & Warning Decal Set,"Scan item, then quantity",,,RM-LABEL,5.0,Set,items/RM-LABEL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00206,FG-CS-1400,5.0,RM-MANUAL,User Manual (EN/BM),"Scan item, then quantity",,,RM-MANUAL,5.0,Nos,items/RM-MANUAL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00206,FG-CS-1400,5.0,RM-BOX-L,Carton Box (Circular Saw),"Scan item, then quantity",,,RM-BOX-L,5.0,Nos,items/RM-BOX-L.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00226,SA-ARM-S,5.0,RM-SHAFT-S,Armature Shaft 8mm,"Scan item, then quantity",,,RM-SHAFT-S,5.0,Nos,items/RM-SHAFT-S.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00226,SA-ARM-S,5.0,RM-LAM-ARM-S,Armature Lamination Stack 35mm,"Scan item, then quantity",,,RM-LAM-ARM-S,5.0,Nos,items/RM-LAM-ARM-S.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00226,SA-ARM-S,5.0,RM-COMM-24,Commutator 24-Bar,"Scan item, then quantity",,,RM-COMM-24,5.0,Nos,items/RM-COMM-24.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00226,SA-ARM-S,5.0,RM-CU-WIRE,Enamelled Copper Wire 0.45mm,Confirm quantity,,,RM-CU-WIRE,0.9,Kg,items/RM-CU-WIRE.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00226,SA-ARM-S,5.0,RM-INS-PAPER,Slot Insulation Paper,Confirm quantity,,,RM-INS-PAPER,3.0,Meter,items/RM-INS-PAPER.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00226,SA-ARM-S,5.0,RM-VARNISH,Insulating Impregnation Varnish,Confirm quantity,,,RM-VARNISH,0.1,Litre,items/RM-VARNISH.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00227,SA-STA-S,5.0,RM-LAM-STA-S,Stator Lamination Stack 35mm,"Scan item, then quantity",,,RM-LAM-STA-S,5.0,Nos,items/RM-LAM-STA-S.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00227,SA-STA-S,5.0,RM-CU-WIRE,Enamelled Copper Wire 0.45mm,Confirm quantity,,,RM-CU-WIRE,1.1,Kg,items/RM-CU-WIRE.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00227,SA-STA-S,5.0,RM-INS-PAPER,Slot Insulation Paper,Confirm quantity,,,RM-INS-PAPER,4.0,Meter,items/RM-INS-PAPER.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00227,SA-STA-S,5.0,RM-VARNISH,Insulating Impregnation Varnish,Confirm quantity,,,RM-VARNISH,0.1,Litre,items/RM-VARNISH.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00225,SA-MOT-S,5.0,SA-ARM-S,Wound Armature 800W,"Scan item, then quantity",,,SA-ARM-S,5.0,Nos,items/SA-ARM-S.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00225,SA-MOT-S,5.0,SA-STA-S,Wound Stator 800W,"Scan item, then quantity",,,SA-STA-S,5.0,Nos,items/SA-STA-S.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00225,SA-MOT-S,5.0,RM-BRG-608,Ball Bearing 608ZZ,"Scan item, then quantity",,,RM-BRG-608,5.0,Nos,items/RM-BRG-608.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00225,SA-MOT-S,5.0,RM-BRG-6000,Ball Bearing 6000ZZ,"Scan item, then quantity",,,RM-BRG-6000,5.0,Nos,items/RM-BRG-6000.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00225,SA-MOT-S,5.0,RM-BRUSH-6X8,Carbon Brush 6x8mm,"Scan item, then quantity",,,RM-BRUSH-6X8,5.0,Pair,items/RM-BRUSH-6X8.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00225,SA-MOT-S,5.0,RM-FAN-S,Motor Cooling Fan 48mm,"Scan item, then quantity",,,RM-FAN-S,5.0,Nos,items/RM-FAN-S.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00228,SA-HSG-DRL,5.0,RM-ABS-GRN,ABS Resin Granules (Black),Confirm quantity,,,RM-ABS-GRN,2.1,Kg,items/RM-ABS-GRN.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00228,SA-HSG-DRL,5.0,RM-TPE-GRN,TPE Soft-Grip Granules,Confirm quantity,,,RM-TPE-GRN,0.25,Kg,items/RM-TPE-GRN.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00229,SA-HARN-S,5.0,RM-SW-TRIG,Trigger Switch with Speed Control 10A,"Scan item, then quantity",,,RM-SW-TRIG,5.0,Nos,items/RM-SW-TRIG.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00229,SA-HARN-S,5.0,RM-CABLE,Power Cable 2.5m with BS1363 Plug,"Scan item, then quantity",,,RM-CABLE,5.0,Nos,items/RM-CABLE.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00229,SA-HARN-S,5.0,RM-STRAIN,Cable Strain Relief Sleeve,"Scan item, then quantity",,,RM-STRAIN,5.0,Nos,items/RM-STRAIN.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00230,SA-GBX-DRL,5.0,RM-GEAR-DRL,Helical Gear Set (Drill),"Scan item, then quantity",,,RM-GEAR-DRL,5.0,Set,items/RM-GEAR-DRL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00230,SA-GBX-DRL,5.0,RM-GEARCASE-AL,Aluminium Die-Cast Gear Case,"Scan item, then quantity",,,RM-GEARCASE-AL,5.0,Nos,items/RM-GEARCASE-AL.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00230,SA-GBX-DRL,5.0,RM-BRG-608,Ball Bearing 608ZZ,"Scan item, then quantity",,,RM-BRG-608,5.0,Nos,items/RM-BRG-608.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00230,SA-GBX-DRL,5.0,RM-GREASE,Gearbox Grease,Confirm quantity,,,RM-GREASE,0.15,Kg,items/RM-GREASE.png,"no batch or unit label: scan the item code, then enter the quantity"
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0011,00000819,1,Nos,units/SA-MOT-S/SA-MOT-S-0011.png,SN-00000819
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0012,00000820,1,Nos,units/SA-MOT-S/SA-MOT-S-0012.png,SN-00000820
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0013,00000821,1,Nos,units/SA-MOT-S/SA-MOT-S-0013.png,SN-00000821
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0014,00000822,1,Nos,units/SA-MOT-S/SA-MOT-S-0014.png,SN-00000822
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-MOT-S,Motor Assembly 800W,Scan every unit,,SA-MOT-S-0015,00000823,1,Nos,units/SA-MOT-S/SA-MOT-S-0015.png,SN-00000823
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0006,00000784,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0006.png,SN-00000784
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0007,00000785,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0007.png,SN-00000785
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0008,00000786,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0008.png,SN-00000786
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0009,00000787,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0009.png,SN-00000787
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HSG-DRL,Drill Housing Set,Scan every unit,,SA-HSG-DRL-0010,00000788,1,Nos,units/SA-HSG-DRL/SA-HSG-DRL-0010.png,SN-00000788
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0011,00000759,1,Nos,units/SA-HARN-S/SA-HARN-S-0011.png,SN-00000759
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0012,00000760,1,Nos,units/SA-HARN-S/SA-HARN-S-0012.png,SN-00000760
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0013,00000761,1,Nos,units/SA-HARN-S/SA-HARN-S-0013.png,SN-00000761
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0014,00000762,1,Nos,units/SA-HARN-S/SA-HARN-S-0014.png,SN-00000762
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-HARN-S,Switch & Cable Harness 10A,Scan every unit,,SA-HARN-S-0015,00000763,1,Nos,units/SA-HARN-S/SA-HARN-S-0015.png,SN-00000763
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0006,00000734,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0006.png,SN-00000734
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0007,00000735,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0007.png,SN-00000735
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0008,00000736,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0008.png,SN-00000736
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0009,00000737,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0009.png,SN-00000737
+MFG-WO-2026-00224,FG-DRL-800,5.0,SA-GBX-DRL,Drill Gearbox Assembly,Scan every unit,,SA-GBX-DRL-0010,00000738,1,Nos,units/SA-GBX-DRL/SA-GBX-DRL-0010.png,SN-00000738
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-CHUCK-13-B,Keyless Chuck 13mm,"Scan batch label, then quantity",00000840,,00000840,5.0,Nos,batches/00000840.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-SIDE-HDL-B,Auxiliary Side Handle with Depth Gauge,"Scan batch label, then quantity",00000844,,00000844,5.0,Nos,batches/00000844.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-SCREW-KIT-B,Housing Screw Kit M4,"Scan batch label, then quantity",00000843,,00000843,5.0,Set,batches/00000843.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-BOX-S-B,Carton Box (Drill / Rotary Hammer),"Scan batch label, then quantity",00000839,,00000839,5.0,Nos,batches/00000839.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-LABEL-B,Rating Label & Warning Decal Set (batch),"Scan batch label, then quantity",00000841,,00000841,5.0,Set,batches/00000841.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs
+MFG-WO-2026-00224,FG-DRL-800,5.0,RM-MANUAL-B,User Manual (EN/BM) (batch),"Scan batch label, then quantity",00000842,,00000842,5.0,Nos,batches/00000842.png,batch holds 60.0 in P1 Stores - VPT; the station counts only what this order still needs

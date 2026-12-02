@@ -1,0 +1,22 @@
+work_order,production_item,wo_qty,item_code,item_name,scan_mode,batch_no,tracking_id,barcode,qty,uom,label_file,note
+MFG-WO-2026-00235,GO-KART,3.0,FRM-001,Frame,Scan every unit,,FRM-001-0075,FRM-001-0075,1,Nos,units/FRM-001/FRM-001-0075.png,ERPNext serial number
+MFG-WO-2026-00235,GO-KART,3.0,FRM-001,Frame,Scan every unit,,FRM-001-0076,FRM-001-0076,1,Nos,units/FRM-001/FRM-001-0076.png,ERPNext serial number
+MFG-WO-2026-00235,GO-KART,3.0,FRM-001,Frame,Scan every unit,,FRM-001-0077,FRM-001-0077,1,Nos,units/FRM-001/FRM-001-0077.png,ERPNext serial number
+MFG-WO-2026-00235,GO-KART,3.0,STR-001,Steering Wheel,Scan every unit,,STR-001-0017,STR-00850,1,Nos,units/STR-001/STR-001-0017.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,STR-001,Steering Wheel,Scan every unit,,STR-001-0018,STR-00851,1,Nos,units/STR-001/STR-001-0018.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,STR-001,Steering Wheel,Scan every unit,,STR-001-0019,STR-00852,1,Nos,units/STR-001/STR-001-0019.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0037,WHL-00873,1,Nos,units/WHL-001/WHL-001-0037.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0038,WHL-00874,1,Nos,units/WHL-001/WHL-001-0038.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0039,WHL-00875,1,Nos,units/WHL-001/WHL-001-0039.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0040,WHL-00876,1,Nos,units/WHL-001/WHL-001-0040.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0041,WHL-00877,1,Nos,units/WHL-001/WHL-001-0041.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0042,WHL-00878,1,Nos,units/WHL-001/WHL-001-0042.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0043,WHL-00879,1,Nos,units/WHL-001/WHL-001-0043.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0044,WHL-00880,1,Nos,units/WHL-001/WHL-001-0044.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0045,WHL-00881,1,Nos,units/WHL-001/WHL-001-0045.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0046,WHL-00882,1,Nos,units/WHL-001/WHL-001-0046.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0047,WHL-00883,1,Nos,units/WHL-001/WHL-001-0047.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,WHL-001,Wheel,Scan every unit,,WHL-001-0048,WHL-00884,1,Nos,units/WHL-001/WHL-001-0048.png,serial number = barcode; ERPNext looks up item and warehouse
+MFG-WO-2026-00235,GO-KART,3.0,SEAT-001,Seat,Scan every unit,,SEAT-001-0007,SEAT-001-0007,1,Nos,units/SEAT-001/SEAT-001-0007.png,ERPNext serial number
+MFG-WO-2026-00235,GO-KART,3.0,SEAT-001,Seat,Scan every unit,,SEAT-001-0008,SEAT-001-0008,1,Nos,units/SEAT-001/SEAT-001-0008.png,ERPNext serial number
+MFG-WO-2026-00235,GO-KART,3.0,SEAT-001,Seat,Scan every unit,,SEAT-001-0009,SEAT-001-0009,1,Nos,units/SEAT-001/SEAT-001-0009.png,ERPNext serial number
