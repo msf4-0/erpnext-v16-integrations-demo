@@ -131,9 +131,9 @@ compose create
 echo "Starting MariaDB and Redis..."
 docker start "${PROJECT}-db-1" "${PROJECT}-redis-cache-1" "${PROJECT}-redis-queue-1" >/dev/null 2>&1 || true
 
-echo "Waiting for MariaDB..."
+echo "Waiting for MariaDB (a first boot initialises the datadir: up to ~10 min on a slow disk)..."
 db_ready=false
-for _ in $(seq 1 60); do
+for _ in $(seq 1 200); do
   db_state="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' \
     "${PROJECT}-db-1" 2>/dev/null || true)"
   if [[ "$db_state" == "healthy" ]]; then
@@ -154,9 +154,12 @@ seed_state="$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "${PROJE
 if [[ "$seed_state" == "exited 0" ]]; then
   echo "Demo site already restored (seed exited 0) - nothing to do."
 else
-  echo "Restoring the demo site (one-shot seed, ~5-7 min)..."
+  echo "Restoring the demo site (one-shot seed, ~5-7 min on an SSD, 90+ min on an HDD)..."
   docker start "${PROJECT}-seed-1" >/dev/null 2>&1 || true
-  seed_deadline=$((SECONDS + 900))
+  # A full seed measured ~90 min on an HDD-backed host (new-site ~23 min,
+  # restore ~55 min), so 15 min aborted a seed that was still progressing.
+  # The seed has its own failure exits; this cap only stops an endless hang.
+  seed_deadline=$((SECONDS + 10800))
   while (( SECONDS < seed_deadline )); do
     seed_state="$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "${PROJECT}-seed-1" 2>/dev/null || true)"
     case "$seed_state" in
@@ -164,6 +167,10 @@ else
       *) break ;;
     esac
   done
+  if [[ "$seed_state" == running* ]]; then
+    echo "ERROR: seed is still running after 3 h - it has not failed; rerun this script to keep waiting." >&2
+    exit 1
+  fi
   if [[ "$seed_state" != "exited 0" ]]; then
     echo "ERROR: seed did not finish cleanly (state: ${seed_state:-missing})." >&2
     docker logs --tail 40 "${PROJECT}-seed-1" >&2 2>&1 || true
@@ -217,6 +224,10 @@ for _ in $(seq 1 80); do
   if curl --fail --silent --show-error --max-time 5 \
     -H "Host: $SITE_NAME" "$site_url" >/dev/null 2>&1; then
     compose exec -T bench bench --site "$SITE_NAME" list-apps
+    echo
+    # Flow (v16.60+) is a bench-local daemon started by the bench command; on
+    # older images the subcommand does not exist, so this is informational only.
+    compose exec -T bench bash -lc 'cd /home/frappe/frappe-bench && bench flow-server status' 2>/dev/null || true
     echo
     echo "ERPNext is ready at http://localhost:${ERPNEXT_PORT} (site: $SITE_NAME, project: $PROJECT)."
     echo "Planner, Metabase, Node-RED and the webhook sink are up on the ports in .env."

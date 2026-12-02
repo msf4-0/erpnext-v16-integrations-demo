@@ -138,11 +138,26 @@ services:
                 [ -e "sites$$u" ] || echo "asset-check: MISSING $$u  (referenced by $$app/hooks.py - the desk will reload-loop)"
               done
         done
+
+        # --- Frappe Flow daemon (v16.60+) ----------------------------------
+        # Flow chats talk to a bench-local daemon over flow-server/flow.sock.
+        # `bench flow-server setup` is the only thing that provisions the site
+        # secret and launches it, and nothing runs it after a container
+        # recreate -> every restart left Flow at "flow server unreachable".
+        # Idempotent: setup() re-provisions and (re)starts the daemon.
+        if [ -f "$$CFG" ] && [ -x env/bin/flow ]; then
+          if ! command -v ps >/dev/null 2>&1; then rm -f flow-server/daemon.pid; fi
+          timeout 120 bench flow-server setup >> logs/flow-server-boot.log 2>&1 \
+            || echo "flow-server: WARN setup failed (see logs/flow-server.log)"
+        fi
+
+        setsid nohup env/bin/python -m frappe.realtime.server >> logs/realtime.log 2>&1 &
         setsid nohup bench schedule > /tmp/bench-schedule.log 2>&1 &
         setsid nohup bench worker --queue short,default,long >> logs/worker.log 2>&1 &
         exec bench serve --port 8000
     ports:
       - "${ERPNEXT_PORT:-8000}:8000"
+      - "9000:9000"
     volumes:
       - bench_sites:/home/frappe/frappe-bench/sites
       # P7: no application source is bind-mounted any more. All six custom apps
@@ -152,7 +167,6 @@ services:
       # To live-edit an app without rebuilding, re-add an override mount here,
       # e.g.  - ./repos/item_tracking:/home/frappe/frappe-bench/apps/item_tracking
       # (the container start-up block re-registers whatever is in apps/).
-      - ./repos/dsh:/home/frappe/frappe-bench/apps/dsh_bridge
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -168,7 +182,6 @@ services:
       redis-queue:
         condition: service_healthy
     environment:
-      - DSH_SIDECAR_URL=http://host.docker.internal:8099
       - PYTHONUNBUFFERED=1
       - ENVIRONMENT=${ENVIRONMENT:-development}
       - SITE_NAME=${SITE_NAME:-frontend}
@@ -223,7 +236,6 @@ services:
       - ./sandbox/scripts:/sandbox-scripts:ro
       # P7: app sources are no longer mounted here either - they are baked into
       # the image and installed by the image-baked /usr/local/bin/install-all-apps.sh.
-      - ./repos/dsh:/home/frappe/frappe-bench/apps/dsh_bridge
     environment:
       - SITE_NAME=${SITE_NAME:-frontend}
       - DB_ROOT_PASSWORD=${DB_ROOT_PASSWORD:-admin}
@@ -263,7 +275,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 60s
+      # First boot on an empty db_data volume runs the entrypoint's datadir
+      # initialisation with TCP disabled, so every ping fails until it ends.
+      # That took 4.5 min on an HDD-backed host; with a 60 s start period the
+      # container was already marked "unhealthy" and the launchers aborted.
+      # Failures inside start_period do not count, and the first passing ping
+      # still flips it to healthy at once, so a warm start is not slowed down.
+      start_period: 600s
     restart: unless-stopped
 
   redis-cache:
@@ -395,29 +413,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-    restart: unless-stopped
-
-  # The DSH agent runtime. Beside the bench rather than on the host: the
-  # container network carries the hop, so no firewall rule and no host port.
-  # Read-only — it holds a read credential and no write path at all (D1).
-  dsh-sidecar:
-    image: ${DSH_SIDECAR_IMAGE:-node:24-bookworm-slim}
-    working_dir: /work
-    command: ["node", "packages/dsh-erpnext-sidecar/lib/main.js"]
-    volumes:
-      # Built on the host with `pnpm --filter @shrdc/dsh-erpnext-sidecar build`;
-      # pnpm's node_modules links are relative, so the mount point is free.
-      - ../dsh_deepseek-harness:/work:ro
-    environment:
-      - DSH_SIDECAR_PORT=8099
-      - DSH_PROVIDER=${DSH_PROVIDER:-scripted}
-      - DSH_MODEL=${DSH_MODEL:-}
-      - DSH_API_KEY_ENV=${DSH_API_KEY_ENV:-OPENAI_API_KEY}
-      - DSH_SHARED_SECRET=${DSH_SHARED_SECRET:-}
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - ERPNEXT_BASE_URL=http://bench:8000
-      - ERPNEXT_USER=${DSH_ERPNEXT_USER:-Administrator}
-      - ERPNEXT_PASSWORD=${DSH_ERPNEXT_PASSWORD:-admin}
     restart: unless-stopped
 
 volumes:

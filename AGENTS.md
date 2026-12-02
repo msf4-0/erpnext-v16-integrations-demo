@@ -57,6 +57,7 @@ docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-co
 - **E-invoicing** — `` (alyf-de, version-16 branch).
 - **Drag-and-drop production planning** — the `scheduler` service + `seed_planner_demo.py` demo data (Work Orders ↔ Job Cards).
 - **Shopify ↔ ERPNext** — `shopify` app + Node-RED flow + ngrok webhooks; store `SHOPIFY_STORE` in `.env`.
+- **Frappe Flow (v16.60+)** — `frappe.flow` chat at `/flow`; runs as a bench-local daemon on `flow-server/flow.sock`, provisioned and started by `bench flow-server setup` on every bench container start.
 
 ## Agents (this workspace)
 
@@ -74,6 +75,7 @@ Skills live in `.opencode/skills/` (interview, doctype-builder, production-workf
 
 - **On the original Windows Docker Desktop host, `docker compose up -d` HANGS.** The Windows launcher uses `create` + `start`; Linux uses `docker compose up -d`.
 - **The DB lives in the `db_data` named volume** mounted at `/var/lib/mysql` and persists across container and Docker restarts. `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml down -v` deletes it; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- **Frappe Flow needs its daemon.** `docker exec comp_demo-bench-1 bash -lc 'cd /home/frappe/frappe-bench && bench flow-server status'` must say `running`; if it says `not running`, read `logs/flow-server-boot.log` and `logs/flow-server.log`. The bench `command:` starts it on every boot, and the image must bake `procps` because the daemon lifecycle shells out to `ps`. Manual recovery: `... bench flow-server setup`.
 - Verification is **REST-based** (`/api/resource/...`), not UI-based. Never treat a returned UI action as proof of change.
 - Never run destructive flows (`down -v`, cancel/delete/submit financial docs) without explicit confirmation.
 - `pwsh` is needed for the full PowerShell integration workflow on Linux; the
