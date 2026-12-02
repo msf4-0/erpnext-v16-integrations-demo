@@ -51,6 +51,18 @@ $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $Root
 $ComposeFile = Join-Path $Root 'docker-compose.yml'
 $EnvPath     = Join-Path $Root '.env'
+$VersionsPath = Join-Path $Root 'versions.env'
+$FlowPath    = Join-Path $Root 'sandbox\node-red\flows.json'
+
+# Run child PowerShell with the SAME host that launched this script. Pinning
+# `powershell.exe` silently forces Windows PowerShell 5.1 even when the caller is
+# PowerShell 7, and 5.1 does two things that break this installer:
+#   * with $ErrorActionPreference='Stop', one ordinary stderr line from `docker`
+#     (e.g. "No such image") becomes a TERMINATING error;
+#   * an empty or $null native argument is dropped, so
+#     `--shopify-token $null --site frontend` reaches the program as
+#     [--shopify-token, --site, frontend] and build-flows.py exits 2.
+$HostExe = (Get-Process -Id $PID).Path
 
 function Say([string]$m)  { Write-Host "  ...   $m" }
 function Ok([string]$m)   { Write-Host "  OK    $m" -ForegroundColor Green }
@@ -100,6 +112,26 @@ $MbPort   = if ($cfg['METABASE_PORT']) { $cfg['METABASE_PORT'] } else { '3005' }
 $Site     = if ($cfg['SITE_NAME'])     { $cfg['SITE_NAME'] } else { 'frontend' }
 $BenchName = "$Project-bench-1"
 
+# Compose must be given BOTH files. versions.env carries the mandatory image pins
+# (docker-compose.yml:38/236/283/333 use ${VAR:?...}, which is a hard failure, not
+# a warning) and .env carries the secrets and paths. Naming either --env-file
+# REPLACES the implicit .env load, so both are passed explicitly - the same pair,
+# in the same order, that setup.ps1 builds at setup.ps1:158. Keeping it in one
+# array is what stops the two scripts from drifting apart again.
+$ComposeArgs = @(
+    'compose', '-p', $Project,
+    '--env-file', $EnvPath,
+    '--env-file', $VersionsPath,
+    '-f', $ComposeFile
+)
+function Invoke-Compose([string[]]$Arguments) {
+    # Out-Host, not a plain call: compose's own output must reach the console but
+    # must NOT land in the success stream, or `if ((Invoke-Compose ...) -ne 0)`
+    # would be comparing an array of output lines against 0 and always "fail".
+    & docker @ComposeArgs @Arguments | Out-Host
+    return $LASTEXITCODE
+}
+
 # ---------------------------------------------------------------------------
 # 2. containers
 # ---------------------------------------------------------------------------
@@ -117,7 +149,7 @@ $pullScript = Join-Path $PSScriptRoot 'pull-bench.ps1'
 if (-not $NoPull -and (-not $haveImage -or $Pull)) {
     $pullArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $pullScript)
     if ($Pull) { $pullArgs += '-Force' }
-    & powershell.exe @pullArgs
+    & $HostExe @pullArgs
     $pullRc = $LASTEXITCODE
     & docker image inspect $LocalTag *> $null
     if ($LASTEXITCODE -eq 0) { $haveImage = $true; Ok 'bench image ready' }
@@ -141,19 +173,41 @@ if (-not ($volumes -match [regex]::Escape("${Project}_db_data")) -and (Test-Path
     if ($answer -notmatch '^(y|yes)$') { Fail 'aborted before touching volumes'; exit 1 }
 }
 
+# --- the Node-RED flow file must exist BEFORE the container is created ------
+# node-red bind-mounts ${FLOWS_PATH:-./sandbox/node-red/flows.json} onto
+# /data/flows.json, which the image ships as a FILE. When the host path is
+# missing, Docker creates it as a DIRECTORY and the container then refuses to
+# start: "not a directory: Are you trying to mount a directory onto a file".
+# flows.json is git-ignored (.gitignore:9), so on a fresh clone it is ALWAYS
+# missing at this point. Write a valid empty flow now; setup.ps1 step 8 rebuilds
+# it for real later (and -ForceFlow is passed so it does not mistake this
+# stand-in for a healthy mounted flow).
+$flowPlaceholder = $false
+$flowHost = if ($cfg['FLOWS_PATH']) { $cfg['FLOWS_PATH'] } else { $FlowPath }
+if (Test-Path $flowHost -PathType Container) {
+    Fail "$flowHost is a directory, not a file - an earlier run mounted a missing file."
+    Fail "Remove it (rd `"$flowHost`") and rerun; the flow will be rebuilt."
+    exit 1
+}
+if (-not (Test-Path $flowHost)) {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $flowHost) | Out-Null
+    [System.IO.File]::WriteAllText($flowHost, "[]`n", (New-Object System.Text.UTF8Encoding($false)))
+    $flowPlaceholder = $true
+    Ok "created an empty flow file at $flowHost so the container mount is a file"
+}
+
 if (-not ($existing -match [regex]::Escape($BenchName))) {
     if (-not $haveImage) {
         Warn 'the bench image is still not on this machine - the first run builds it once (25-40 minutes, ~3 GB)'
     }
     Say 'docker compose create'
-    & docker compose --project-directory $Root create
-    if ($LASTEXITCODE -ne 0) { Fail 'docker compose create failed - see the output above'; exit 1 }
+    if ((Invoke-Compose @('create')) -ne 0) { Fail 'docker compose create failed - see the output above'; exit 1 }
 }
 
 if ($Recreate) {
     Say 'recreating node-red and planner (volumes untouched)'
-    & docker compose --project-directory $Root rm -sf node-red scheduler 2>&1 | Out-Null
-    & docker compose --project-directory $Root create node-red scheduler | Out-Null
+    Invoke-Compose @('rm', '-sf', 'node-red', 'scheduler') | Out-Null
+    Invoke-Compose @('create', 'node-red', 'scheduler') | Out-Null
 }
 
 # Already serving? Then this is a restart, not a first run.
@@ -232,7 +286,13 @@ Ok "ERPNext answers on http://localhost:$ErpPort"
 # ---------------------------------------------------------------------------
 if (-not $NoWiring) {
     Say 'wiring tokens and background jobs (setup.ps1 -NonInteractive -SkipTunnel)'
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'setup.ps1') -NonInteractive -SkipTunnel
+    $setupArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'setup.ps1'), '-NonInteractive', '-SkipTunnel')
+    if ($flowPlaceholder) {
+        # The file on disk is the empty stand-in written above, not a real flow:
+        # force step 8 to rebuild it with the tokens this run just minted.
+        $setupArgs += '-ForceFlow'
+    }
+    & $HostExe @setupArgs
     if ($LASTEXITCODE -ne 0) {
         Warn "setup.ps1 reported problems (exit $LASTEXITCODE). The site still runs; see 'outstanding' above."
     }

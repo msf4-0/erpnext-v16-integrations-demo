@@ -8,12 +8,21 @@
     session: it makes an existing (or half-broken) stack match the configuration
     in .env, and proves it. Safe to run any number of times.
 
+    It is also self-sufficient for a site that exists but was never populated:
+    an empty sites volume is seeded from seed/, and any app that is missing from
+    the site is installed with sandbox/scripts/install-all-apps.sh. Before P9 a
+    converged site could therefore look exactly like plain ERPNext, with
+    sites/apps.txt listing apps the database had never heard of.
+
     What it reconciles, in order:
       1. preflight  - docker engine, python, compose file, project files
       2. .env       - absolute paths and stale secrets self-heal to this folder
                       (the folder gets renamed; hard-coded paths do not)
       3. containers - created + started (never `compose up`, which hangs here)
-      4. bench      - site present, /home/frappe/logs present
+      4. bench      - site present (seeded from seed/ when the volume is
+                      empty), /home/frappe/logs present
+      5. apps       - every app in sandbox/scripts/install-all-apps.sh is
+                      installed on the site; missing ones are installed
       5. ERPNext    - Administrator API token validated; rotated if it 401s
       6. Shopify    - 24 h Admin API token minted from client credentials
       7. Node-RED   - flows.json rebuilt with live tokens, container remounted
@@ -403,7 +412,7 @@ $shopifyConfigured = $shopifyStore -and ($shopifyStore -notmatch '^_*FILL_ME_*$'
                     $cfg['SHOPIFY_CLIENT_ID'] -and $cfg['SHOPIFY_CLIENT_ID'] -notmatch '_*FILL_ME_*$'
 if (-not $shopifyStore) { Write-Fail 'SHOPIFY_STORE missing from .env' }
 elseif (-not $shopifyConfigured) { Write-Skip 'Shopify not configured - the Shopify bridge stays off (core demo unaffected)' }
-if (-not $cfg['SHOPIFY_CLIENT_ID'] -or -not $cfg['SHOPIFY_CLIENT_SECRET']) {
+if ((Test-PlaceholderValue $cfg['SHOPIFY_CLIENT_ID']) -or (Test-PlaceholderValue $cfg['SHOPIFY_CLIENT_SECRET'])) {
     Write-Warn 'SHOPIFY_CLIENT_ID / SHOPIFY_CLIENT_SECRET missing - the Shopify token cannot be minted'
 }
 
@@ -456,7 +465,7 @@ if ($VerifyOnly) {
                 Invoke-Docker -Arguments @('start', $cn) | Out-Null
                 Write-Change "$cn started"
             } else {
-                throw "$cn does not exist - its writable layer (the whole bench) is gone. Run: .\setup\setup -Full"
+                throw "$cn does not exist - its writable layer (the whole bench) is gone. From scratch the fast path is .\setup\start; .\setup\setup -Full also works but takes longer"
             }
         }
     }
@@ -498,13 +507,100 @@ if (Get-Process -Name 'ngrok' -ErrorAction SilentlyContinue) { Write-Ok 'ngrok a
 Write-Step '5/10  bench site'
 
 $siteCheck = (Invoke-Bench "ls -d /home/frappe/frappe-bench/sites/$siteName 2>/dev/null" -Capture)
+# Seeding used to be start.ps1's job only, which is why a single `setup.ps1`
+# run on a clone with an empty sites volume could only fail. The one-shot
+# `seed` service restores the demo dump AND runs the same installer used
+# below (seed/seed-site.sh:145-151), so one command is now enough. It is a
+# no-op when a site already exists (seed-site.sh:32-36).
+if (($siteCheck.Code -ne 0 -or -not $siteCheck.Output.Trim()) -and -not $VerifyOnly) {
+    Write-Info "site '$siteName' is missing - restoring the demo dump (one time, ~5-6 minutes)"
+    $seedName = "$Project-seed-1"
+    $seedExists = ((Invoke-Docker -Arguments @('ps', '-a', '--format', '{{.Names}}') -Capture).Output -match [regex]::Escape($seedName))
+    if (-not $seedExists) { Invoke-Compose @('create', 'seed') | Out-Null }
+    Invoke-Docker -Arguments @('start', $seedName) | Out-Null
+    $seedDeadline = (Get-Date).AddSeconds(900)
+    do {
+        Start-Sleep -Seconds 5
+        $seedState = (Invoke-Docker -Arguments @('inspect', '-f', '{{.State.Status}} {{.State.ExitCode}}', $seedName) -Capture).Output
+    } while ((Get-Date) -lt $seedDeadline -and $seedState -match '^(running|created|restarting)')
+    if ($seedState -notmatch '^exited 0') {
+        Write-Fail "the seed service did not finish cleanly ($seedState) - inspect: docker logs $seedName"
+    } else {
+        Write-Change 'demo site restored by the seed service'
+    }
+    $siteCheck = (Invoke-Bench "ls -d /home/frappe/frappe-bench/sites/$siteName 2>/dev/null" -Capture)
+}
 if ($siteCheck.Code -ne 0 -or -not $siteCheck.Output.Trim()) {
-    Write-Fail "site '$siteName' is missing - the sites volume is empty; run with -Full"
+    Write-Fail "site '$siteName' is missing and could not be seeded - the sites volume is empty"
 } else {
     Write-Ok "site '$siteName' present"
     $apps = (Invoke-Bench 'cat /home/frappe/frappe-bench/sites/apps.txt' -Capture).Output
     foreach ($app in @('frappe', 'erpnext', 'barcode_shrdc', 'shopify', 'item_tracking', 'metabase_integration', 'my_invois')) {
         if ($apps -match "(?m)^\s*$([regex]::Escape($app))\s*$") { Write-Ok "app $app" } else { Write-Warn "app $app not installed" }
+    }
+
+    # --- install whatever the site is missing --------------------------
+    # A site can exist with ONLY frappe+erpnext (bench new-site, a hand-built
+    # site), while sites/apps.txt lists every app - seed/seed-site.sh:61 writes
+    # that file itself, before anything is installed. So the file list above
+    # proves nothing. Ask the database, then install the difference with the
+    # canonical installer: ordered, idempotent, and it fails loudly
+    # (sandbox/scripts/install-all-apps.sh).
+    $expectedApps = @('frappe', 'erpnext', 'barcode_shrdc', 'shopify', 'item_tracking', 'metabase_integration', 'my_invois')
+    $installedOut = (Invoke-Bench "cd /home/frappe/frappe-bench && bench --site $siteName execute frappe.get_installed_apps" -Capture).Output
+    $missingApps = @($expectedApps | Where-Object { $installedOut -notmatch ('"' + [regex]::Escape($_) + '"') })
+    if ($missingApps.Count -eq 0) {
+        Write-Ok 'all 7 apps are installed on the site'
+    } elseif ($VerifyOnly) {
+        Write-Fail ("app(s) not installed on the site: " + ($missingApps -join ', ') + " - the demo will look like plain ERPNext (fix: re-run setup.ps1)")
+    } else {
+        Write-Info ("app(s) missing: " + ($missingApps -join ', ') + " - installing with the canonical installer")
+        $installerPath = "/usr/local/bin/install-all-apps.sh"
+        $hasImageCopy = ((Invoke-Bench "test -f $installerPath && echo yes || echo no" -Capture).Output -match 'yes')
+        if (-not $hasImageCopy) {
+            # An older (pre-P7) bench image has no baked copy. The repo always
+            # does, and `bash script` needs read permission only, not +x.
+            $repoInstaller = Join-Path $SandboxDir 'scripts/install-all-apps.sh'
+            if (-not (Test-Path $repoInstaller)) { throw "no installer available: $repoInstaller is missing" }
+            Invoke-Docker -Arguments @('cp', $repoInstaller, "${BenchName}:/tmp/install-all-apps.sh") -Capture | Out-Null
+            $installerPath = "/tmp/install-all-apps.sh"
+            Write-Info 'bench image has no /usr/local/bin/install-all-apps.sh - staging the repo copy'
+        }
+        $inst = Invoke-Bench "cd /home/frappe/frappe-bench && SITE_NAME=$siteName bash $installerPath" -Capture
+        $inst.Output -split "`n" | Where-Object { $_ -match '^-- (installing|present|skip|installed)|^== |^ERROR|^import ok' } | ForEach-Object { Write-Info $_.Trim() }
+        if ($inst.Code -ne 0) {
+            Write-Fail "install-all-apps.sh exited $($inst.Code) - the site is still missing apps (see the lines above)"
+        } else {
+            Write-Change ("installed the missing app(s): " + ($missingApps -join ', '))
+        }
+    }
+
+    # apps.txt is a FILE LIST, not proof that a DocType exists: seed/seed-site.sh:61
+    # writes that list itself on a fresh volume, so the loop above can print
+    # "OK app barcode_shrdc" for an app whose DocTypes were never created - and then
+    # the desk shows no Barcode Printing and no Tracked Item at all. Ask the database.
+    # The literals are hex encoded for the same reason as the ones further down:
+    # Invoke-Bench hands the command to bash -lc, which mangles JSON quoting.
+    $dtSql = "select count(*) from tabDocType where name in (0x426172636f6465205072696e74696e67, 0x547261636b6564204974656d)"
+    $dtCount = (Invoke-Bench "cd /home/frappe/frappe-bench && bench --site $siteName mariadb -N -B -e '$dtSql'" -Capture).Output.Trim()
+    if ($dtCount -eq '2') {
+        Write-Ok 'docTypes Barcode Printing + Tracked Item are in the database'
+    } elseif ($VerifyOnly) {
+        Write-Fail "the Barcode Printing / Tracked Item doctypes are missing (found $dtCount of 2) - the apps are registered but were never installed (fix: run setup.ps1)"
+    } else {
+        Write-Warn "the Barcode Printing / Tracked Item doctypes are missing (found $dtCount of 2) - install-all-apps.sh did not complete"
+    }
+    # A doctype no Workspace points at is INVISIBLE in the v16 desk: the sidebar is
+    # built from Workspace rows, and both vendor apps ship only the v13
+    # config/desktop.py that frappe 16 never reads. See section 5c.
+    $wsSql = "select count(*) from tabWorkspace where app in (0x626172636f64655f7368726463, 0x6974656d5f747261636b696e67)"
+    $wsCount = (Invoke-Bench "cd /home/frappe/frappe-bench && bench --site $siteName mariadb -N -B -e '$wsSql'" -Capture).Output.Trim()
+    if ($wsCount -and [int]$wsCount -gt 0) {
+        Write-Ok "$wsCount workspace(s) expose the barcode / tracking doctypes"
+    } elseif ($VerifyOnly) {
+        Write-Fail 'neither Barcode Printing nor Tracked Item has a Workspace - they exist but the desk sidebar cannot reach them (fix: re-run setup.ps1)'
+    } else {
+        Write-Info 'no barcode/tracking Workspace yet - section 5c creates them'
     }
     # frappe's logger needs this; a recreated container loses it
     $logs = (Invoke-BenchRoot 'test -d /home/frappe/logs && echo yes || echo no' -Capture).Output.Trim()
@@ -730,6 +826,28 @@ if ($siteCheck.Code -eq 0 -and $siteCheck.Output.Trim()) {
 }
 
 # ---------------------------------------------------------------------------
+# 5c. desk navigation for the vendor apps
+# ---------------------------------------------------------------------------
+# `bench install-app` creates DocTypes but NOT a Workspace, and the v16 desk
+# sidebar is built from Workspace rows. Both vendor apps ship only the v13
+# config/desktop.py, which frappe 16 does not read at all - so even a perfect
+# install leaves the desk with no entry for Barcode Printing or Tracked Item.
+# The script is idempotent (it rewrites only when something changed); -VerifyOnly
+# reports the state instead of changing it.
+if ($siteCheck.Code -eq 0 -and $siteCheck.Output.Trim() -and -not $VerifyOnly) {
+    $wsScript = Join-Path $SandboxDir 'scripts/fix-app-workspaces.py'
+    if (Test-Path $wsScript) {
+        Write-Info 'ensuring a Workspace exists for barcode_shrdc and item_tracking'
+        Invoke-Docker -Arguments @('cp', $wsScript, "${BenchName}:/tmp/fix-app-workspaces.py") -Capture | Out-Null
+        $wsOut = (Invoke-Bench "cd /home/frappe/frappe-bench && ./env/bin/python /tmp/fix-app-workspaces.py --site $siteName" -Capture).Output
+        $wsOut -split "`n" | Where-Object { $_ -match 'MARK|WARN|ERROR' } | ForEach-Object { Write-Info $_.Trim() }
+        Invoke-Bench "cd /home/frappe/frappe-bench && bench --site $siteName clear-cache" | Out-Null
+    } else {
+        Write-Warn "missing $wsScript - the barcode/tracking doctypes stay unreachable in the desk"
+    }
+}
+
+# ---------------------------------------------------------------------------
 # 6. ERPNext API token (used by the Node-RED flow)
 # ---------------------------------------------------------------------------
 Write-Step '6/10  ERPNext API token'
@@ -804,7 +922,7 @@ if ($SkipShopify -and $shopifyToken) {
     # deployed flow still carries the previous one, i.e. silent drift. Only mint
     # when the live token is actually dead.
     Write-Ok 'token still valid - not re-minted'
-} elseif (-not $cfg['SHOPIFY_CLIENT_ID'] -or -not $cfg['SHOPIFY_CLIENT_SECRET']) {
+} elseif ((Test-PlaceholderValue $cfg['SHOPIFY_CLIENT_ID']) -or (Test-PlaceholderValue $cfg['SHOPIFY_CLIENT_SECRET'])) {
     Write-Warn 'client credentials missing - keeping the existing token'
 } else {
     try {
