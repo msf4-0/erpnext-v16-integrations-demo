@@ -1,5 +1,17 @@
 # ERPNext Manufacturing Scheduler - Complete Project Context
 
+> **Read this first - the ports below are the STANDALONE layout, not the demo stack.**
+>
+> This document was written while the planner was a two-process app you started by
+> hand. In `comp_demo` it is **one** Express process: `server.js` serves both the
+> compiled SPA and `/api`, listening on **3000 inside its container**, published on
+> the host as `SCHEDULER_PORT` (`3001` by default) - see the `scheduler` service in
+> `docker-compose.yml`. The SPA therefore calls the RELATIVE path `/api`.
+>
+> Every `3500` below (and in the historical notes at the end) refers to the old
+> standalone backend. It is kept for history, not as instructions. The fix and the
+> reasoning are recorded in `docs/MILESTONES.md` §11.
+
 ## Project Overview
 Building a standalone external web application for scheduling and rescheduling Work Orders and Job Cards with drag-and-drop calendar interface. This is a full-stack solution with Node.js backend and React frontend that integrates with ERPNext v16 via API.
 

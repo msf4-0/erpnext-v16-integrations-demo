@@ -1885,7 +1885,7 @@ const Scheduler = () => {
               <h1 className="header-title">MONTHLY PRODUCTION SCHEDULE</h1>
               <span className="header-version-tag">v16 Engine</span>
             </div>
-            <div className="header-subtitle">ERPNext v16 Interactive Work Order & Job Card Dispatch Board</div>
+            <div className="header-subtitle">SHRDC · ERPNext v16 Interactive Work Order & Job Card Dispatch Board</div>
           </div>
         </div>
 
