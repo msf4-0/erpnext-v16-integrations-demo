@@ -20,7 +20,8 @@ param(
   [string]$DbPassword = "",
   [string]$AdminEmail = "",
   [string]$AdminPassword = "",
-  [switch]$SkipSeed
+  [switch]$SkipSeed,
+  [switch]$SkipProvision
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -101,6 +102,12 @@ if ($existing) {
   Write-Host "[4/4] building dashboard ..."
   & (Join-Path $PSScriptRoot 'build_metabase_dashboard.ps1') -BaseUrl $BaseUrl -AdminEmail $AdminEmail -AdminPassword $AdminPassword
   & (Join-Path $PSScriptRoot 'attach_metabase_dashcards.ps1') -BaseUrl $BaseUrl -AdminEmail $AdminEmail -AdminPassword $AdminPassword
+}
+
+if (-not $SkipProvision) {
+  Write-Host "[5/5] SHRDC reporting user + dashboards (metabase/provision.py) ..."
+  python (Join-Path $root 'metabase\provision.py')
+  if ($LASTEXITCODE -ne 0) { throw "metabase/provision.py failed (exit $LASTEXITCODE)" }
 }
 
 Write-Host ""
