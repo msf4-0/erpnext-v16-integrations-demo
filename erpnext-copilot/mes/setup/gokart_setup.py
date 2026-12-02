@@ -4,12 +4,17 @@ through that cell, stock in P1 Stores and open work orders. Go-Kart never touche
 Older Voltra Go-Kart BOMs are deactivated and their unstarted work orders replaced by orders on the current BOM.
 
 The go-kart items are shared with SHRDC and linked to live Shopify products, so no Item is saved here (an Item save
-syncs to Shopify). The BOM is not made default, so SHRDC's BOM-GO-KART-001 stays the item's default.
+syncs to Shopify). The routed BOM is made the item's default the way ERPNext's own "Is Default" tick does it (a direct
+write of Item.default_bom, no Item save), so new go-kart work orders, SHRDC's included, get the three job cards.
+SHRDC's BOM-GO-KART-001 stays active but has no operations, so go-kart work orders already submitted on it are given
+the routed BOM's three operations and their job cards (assembly, wheel & steering fit, final inspection on P1-GKA-01).
 Serial-numbered parts (Frame, Seat) get ERPNext serial numbers; Wheels and Steering Wheels get item_tracking units with
 serial-number barcodes such as WHL-00873.
 
-Runs inside the bench: FRAPPE_SITE=frontend ../env/bin/python gokart_setup.py <site.yaml> [--orders N,N...] [--stock-sets N]
+Runs inside the bench: FRAPPE_SITE=frontend ../env/bin/python gokart_setup.py <site.yaml> [--orders N,N...] [--stock-sets N] [--seed]
 Without --orders it re-creates the replaced orders, or one order of 3 when nothing was replaced; --orders 0 makes none.
+--seed makes it safe to run on every boot: stock is received only when no earlier go-kart receipt exists, and orders are
+made only when the current BOM has no open work order.
 """
 import json
 import os
@@ -106,6 +111,58 @@ def retire_old_boms(company, bom):
     return replaced
 
 
+def make_default(bom):
+    if frappe.db.get_value("BOM", bom, "is_default") and frappe.db.get_value("Item", FG, "default_bom") == bom:
+        return
+    doc = frappe.get_doc("BOM", bom)
+    doc.db_set("is_default", 1)
+    doc.manage_default_bom()  # clears is_default on the other GO-KART BOMs and sets Item.default_bom without saving the Item
+    phase(f"BOM {bom} is now the {FG} default")
+
+
+def backfill_job_cards(bom):
+    """Submitted, open go-kart work orders with no operations (made from an unrouted BOM such as BOM-GO-KART-001) get
+    the routed BOM's operations on cell P1-GKA-01, run back to back from the planned start, and one job card each."""
+    from erpnext.manufacturing.doctype.work_order.work_order import create_job_card
+    from frappe.utils import add_to_date, flt
+
+    src = frappe.get_doc("BOM", bom)
+    done = []
+    for name in frappe.get_all("Work Order", filters={"production_item": FG, "docstatus": 1,
+                                                       "status": ("not in", ["Completed", "Closed", "Cancelled", "Stopped"])},
+                               pluck="name", order_by="name asc"):
+        if frappe.db.exists("Work Order Operation", {"parent": name}) or frappe.db.exists("Job Card", {"work_order": name}):
+            continue
+        wo = frappe.get_doc("Work Order", name)
+        t = get_datetime(wo.planned_start_date)
+        for op in src.operations:
+            mins = flt(op.time_in_mins) * flt(wo.qty) / flt(src.quantity or 1)
+            row = wo.append("operations", {
+                "operation": op.operation, "workstation_type": op.workstation_type, "workstation": CELL,
+                "description": op.description, "sequence_id": op.sequence_id, "hour_rate": op.hour_rate, "bom": bom,
+                "time_in_mins": mins, "planned_start_time": t, "planned_end_time": add_to_date(t, minutes=mins),
+                "batch_size": wo.qty, "status": "Pending", "completed_qty": 0,
+                "planned_operating_cost": flt(op.hour_rate) * mins / 60.0})
+            row.docstatus = 1
+            row.db_insert()
+            t = row.planned_end_time
+        wo.calculate_operating_cost()
+        wo.db_set({"planned_operating_cost": wo.planned_operating_cost, "total_operating_cost": wo.total_operating_cost,
+                   "planned_end_date": t}, update_modified=False)
+        wo.add_comment("Comment", f"Added the go-kart routing from {bom} and created its job cards.")
+        jcs = []
+        for row in wo.operations:
+            row.job_card_qty = wo.qty  # set by WorkOrder.prepare_data_for_job_card on a normal submit
+            create_job_card(wo, row, auto_create=True)
+            jc = frappe.db.get_value("Job Card", {"work_order": name, "operation_id": row.name})
+            frappe.db.set_value("Job Card", jc, {"expected_start_date": row.planned_start_time,
+                                                 "expected_end_date": row.planned_end_time}, update_modified=False)
+            jcs.append(jc)
+        phase(f"work order {name}: added {len(jcs)} operations and job cards {', '.join(jcs)}")
+        done.append(name)
+    return done
+
+
 def receipt(company, stores, rows, remark, tracked):
     import item_tracking.item_tracking.events as ev
     orig = ev._auto_create_tracked_items
@@ -160,7 +217,17 @@ def main():
         ensure_cell()
         out["bom"] = ensure_bom(company)
         replaced = retire_old_boms(company, out["bom"])
+        make_default(out["bom"])
+        out["backfilled"] = backfill_job_cards(out["bom"])
         orders = orders if orders is not None else (replaced or [3])
+        if "--seed" in args:
+            if frappe.db.exists("Stock Entry", {"docstatus": 1, "purpose": "Material Receipt", "remarks": ("like", f"{REMARK}:%")}):
+                sets = 0
+                phase("go-kart stock already received, skipping receipts")
+            if frappe.db.exists("Work Order", {"bom_no": out["bom"], "docstatus": 1,
+                                               "status": ("not in", ["Completed", "Closed", "Cancelled"])}):
+                orders = []
+                phase(f"open work orders already on {out['bom']}, skipping new orders")
         frappe.db.commit()
         if sets:
             out["serial_receipt"] = receipt(company, w["stores"], [(c, q * sets) for c, q in PARTS if c in ("FRM-001", "SEAT-001")],
