@@ -294,7 +294,9 @@ services:
     environment:
       - TZ=${TZ:-UTC}
       - ERPNEXT_INTERNAL_URL=${ERPNEXT_INTERNAL_URL:-http://bench:8000}
-      - SHOPIFY_STORE=${SHOPIFY_STORE:-4e1075.myshopify.com}
+      # Blank until SHOPIFY_STORE is configured: the author's store used to be the
+      # fallback here, which quietly pointed every clone at somebody else's shop.
+      - SHOPIFY_STORE=${SHOPIFY_STORE:-}
       - SHOPIFY_API_VERSION=${SHOPIFY_API_VERSION:-2026-04}
     depends_on:
       bench:

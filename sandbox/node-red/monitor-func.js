@@ -1,6 +1,6 @@
 return (async function () {
   const ERP = process.env.ERPNEXT_INTERNAL_URL || 'http://bench:8000';
-  const STORE = process.env.SHOPIFY_STORE || '4e1075.myshopify.com';
+  const STORE = process.env.SHOPIFY_STORE || '__SHOPIFY_STORE_NOT_CONFIGURED__';
   const ERP_AUTH = 'token aaaaaaaaaaaaaaa:bbbbbbbbbbbbbbb';
   const SHOP_AUTH = 'shpat_aaaaaaaaaaaaaaaaaaaaaa';
   const fields = encodeURIComponent('["name","shopify_order_id","grand_total","status","docstatus"]');
