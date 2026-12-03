@@ -142,6 +142,19 @@ bench --site "${SITE}" migrate --skip-search-index || true
 bench --site "${SITE}" clear-cache
 bench --site "${SITE}" clear-website-cache || true
 
+# --- turn the scheduler back on ---------------------------------------------
+# The dump carries System Settings.enable_scheduler = 0, so a restored site had
+# the scheduler switched off even though setup.ps1 step 5b starts `bench
+# schedule`. start_scheduler -> enqueue_events_for_all_sites -> (scheduler.py
+# :118) is_scheduler_inactive() -> is_scheduler_disabled() reads THIS field, so
+# the process ran and enqueued nothing: tabScheduled Job Log stayed at 0 rows
+# and no scheduled job ever fired on a fresh clone.
+# It must go through System Settings; `bench set-config enable_scheduler 1`
+# writes site_config.json, which is_scheduler_disabled() does not consult.
+echo "seed: enabling the scheduler (System Settings.enable_scheduler)"
+bench --site "${SITE}" execute frappe.utils.scheduler.enable_scheduler \
+    || echo "seed: WARN - could not enable the scheduler; scheduled jobs will not fire" >&2
+
 # --- all eight apps: install whatever the dump predates ---------------------
 # The dump was taken at some earlier point in the demo's life, so it does not
 # carry every app that is now in the image (historically it lacked my_invois;

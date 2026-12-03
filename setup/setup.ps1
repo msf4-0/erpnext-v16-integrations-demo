@@ -830,6 +830,15 @@ if ($siteCheck.Code -eq 0 -and $siteCheck.Output.Trim()) {
     }
 
     if (-not $VerifyOnly) {
+        # The seed dump carries System Settings.enable_scheduler = 0, and
+        # is_scheduler_disabled() reads exactly that field. Starting
+        # `bench schedule` alone therefore enqueued nothing: the process ran,
+        # tabScheduled Job Log stayed empty and no scheduled job ever fired.
+        # Must be the System Settings value - `bench set-config` writes
+        # site_config.json, which this predicate does not consult.
+        Invoke-Bench "cd /home/frappe/frappe-bench && bench --site $siteName execute frappe.utils.scheduler.enable_scheduler" | Out-Null
+        Write-Ok 'scheduler enabled (System Settings.enable_scheduler)'
+
         Invoke-Bench "cd /home/frappe/frappe-bench && bench --site $siteName execute frappe.core.doctype.scheduled_job_type.scheduled_job_type.sync_jobs" | Out-Null
         Write-Ok 'scheduled job registry synced from hooks'
 
