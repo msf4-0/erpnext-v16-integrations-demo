@@ -45,6 +45,19 @@ permissions.
 Requires: a running stack (any of `setup/start` / `setup/up` / `setup/setup`) and the
 `ERPNEXT_API_TOKEN` line in `.env` for cleanup.
 
+## Unit tests for the build scripts
+
+`sandbox/scripts/tests/` holds plain `unittest` cases for the scripts the build
+path runs (currently `validate-env.py` — the `.env` guard used by `setup/up.ps1`
+and `setup/up-linux.sh`). They need no Docker and no running site:
+
+```bash
+python3 -m unittest discover -s sandbox/scripts/tests -v
+```
+
+Run them after editing anything in `sandbox/scripts/tests/` or the script under
+test.
+
 ## Requirements for the clone gate
 
 Requires: Docker Desktop running, the `comp_demo-bench:v16` image present

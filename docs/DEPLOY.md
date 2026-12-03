@@ -220,6 +220,28 @@ $DC exec -T bench bench --site frontend list-apps
 curl -H "Host: frontend" http://localhost:8000/api/method/ping
 ```
 
+### Pruning demo documents left pointing at retired Items
+
+Retiring a demo Item leaves `Sales Order` / `Quotation` rows whose item line no
+longer resolves; opening one shows a blank row, and `Create > Request for Raw
+Material` then opens an **empty** dialog instead of the "No Items with Bill of
+Materials" message. `sandbox/scripts/prune-orphan-demo-docs.py` finds those rows:
+
+```bash
+# dry run (default) — prints what it would remove, touches nothing
+docker compose -p comp_demo --env-file .env --env-file versions.env exec -T bench \
+  bash -lc 'cd /home/frappe/frappe-bench && SITE_NAME=frontend ./env/bin/python /tmp/scripts/prune-orphan-demo-docs.py'
+
+# delete once the list looks right
+docker compose -p comp_demo --env-file .env --env-file versions.env exec -T bench \
+  bash -lc 'cd /home/frappe/frappe-bench && SITE_NAME=frontend ./env/bin/python /tmp/scripts/prune-orphan-demo-docs.py --apply'
+```
+
+It skips any document another document still links to (so contracts, work
+orders and invoices cannot be orphaned), and never touches Items, stock or
+accounting ledgers. Widen beyond the default `Material Request` / `Sales Order`
+/ `Quotation` set with `--doctypes`.
+
 ## 7. Stop / restart / persist
 
 ```bash

@@ -853,7 +853,7 @@ if ($siteCheck.Code -eq 0 -and $siteCheck.Output.Trim()) {
             if ($jr.Ok) {
                 $n = @($jr.Data.data).Count
                 if ($n -gt 0) { Write-Ok "$n shopify hooks are schedulable" }
-                else { Write-Warn 'no shopify scheduled jobs registered - check sandbox/apps.txt' }
+                else { Write-Warn 'no shopify scheduled jobs registered - check repos/shopify-shrdc-v16-fixed/hooks.py and re-run sync_jobs' }
             }
         }
     }
