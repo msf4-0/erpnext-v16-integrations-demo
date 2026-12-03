@@ -43,6 +43,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Load version pins
+        # bake/bench.Dockerfile declares `ARG ERPNEXT_BASE` / `FROM ${ERPNEXT_BASE}`.
+        # Without a build-arg this step used to die with "base name (${ERPNEXT_BASE})
+        # should not be blank", so :v16 could never be republished after a base bump.
+        # ci.yml reads the same pins, and versions.env is the single source of truth.
+        run: |
+          grep -E '^[A-Z_]+=' versions.env >> "$GITHUB_ENV"
+          if [ -z "${ERPNEXT_BASE}" ]; then
+            echo "::error::ERPNEXT_BASE is not set in versions.env - the build would fail"
+            exit 1
+          fi
+          echo "bench base: $ERPNEXT_BASE"
+
       - uses: docker/setup-qemu-action@v3
         if: contains(inputs.platforms, 'arm64')
       - uses: docker/setup-buildx-action@v3
@@ -62,6 +75,8 @@ jobs:
           file: bake/bench.Dockerfile
           platforms: ${{ inputs.platforms || 'linux/amd64' }}
           push: true
+          build-args: |
+            ERPNEXT_BASE=${{ env.ERPNEXT_BASE }}
           tags: |
             ${{ env.IMAGE }}:v16
             ${{ env.IMAGE }}:${{ github.ref_name }}
@@ -71,6 +86,27 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Verify the baked base matches versions.env
+        # A build-arg that silently resolves to the wrong pin is exactly how :v16
+        # stayed a v16.35 image while the repo claimed 16.61. Warning, not a gate,
+        # so a registry propagation delay cannot fail a release.
+        continue-on-error: true
+        run: |
+          want="${ERPNEXT_BASE##*:v}"          # frappe/erpnext:v16.61.0 -> 16.61.0
+          tag="${{ env.IMAGE }}:${{ github.ref_name }}"
+          for i in $(seq 1 10); do
+            docker pull "$tag" >/dev/null 2>&1 && break
+            echo "waiting for $tag in the registry ($i/10)"
+            sleep 6
+          done
+          got=$(docker run --rm "$tag" bench version 2>/dev/null | awk '$1=="frappe"{print $2}')
+          echo "pinned frappe: $want / baked frappe: ${got:-unknown}"
+          if [ "$got" = "$want" ]; then
+            echo "::notice::baked base matches versions.env ($want)"
+          else
+            echo "::warning::baked frappe (${got:-unknown}) does not match versions.env ($want)"
+          fi
 
       - name: Record the digest
         run: |
