@@ -56,7 +56,7 @@ jobs:
 
       - name: Start db and redis
         run: |
-          docker compose up -d db redis-cache redis-queue
+          docker compose --env-file .env --env-file versions.env up -d db redis-cache redis-queue
           for i in $(seq 1 40); do
             s=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' comp_demo-db-1 || true)
             echo "db: $s"
@@ -64,17 +64,17 @@ jobs:
             sleep 5
           done
           echo "::error::database did not become healthy"
-          docker compose logs db
+          docker compose --env-file .env --env-file versions.env logs db
           exit 1
 
       - name: Seed a fresh site (~5-6 min)
         run: |
-          docker compose run --rm seed
-          docker compose ps -a
+          docker compose --env-file .env --env-file versions.env run --rm seed
+          docker compose --env-file .env --env-file versions.env ps -a
 
       - name: Start the bench and wait for ping
         run: |
-          docker compose up -d bench
+          docker compose --env-file .env --env-file versions.env up -d bench
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w '%{http_code}' -m 10 http://localhost:8000/api/method/ping || true)
             echo "ping: $code"
@@ -82,7 +82,7 @@ jobs:
             sleep 5
           done
           echo "::error::bench never answered /api/method/ping"
-          docker compose logs --tail=200 bench
+          docker compose --env-file .env --env-file versions.env logs --tail=200 bench
           exit 1
 
       - name: Log in as Administrator and read a seeded DocType
@@ -109,7 +109,7 @@ jobs:
 
       - name: Planner health
         run: |
-          docker compose up -d scheduler
+          docker compose --env-file .env --env-file versions.env up -d scheduler
           for i in $(seq 1 24); do
             code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 http://localhost:3001/api/health || true)
             echo "planner: $code"
@@ -117,7 +117,7 @@ jobs:
             sleep 5
           done
           echo "::error::planner /api/health did not answer"
-          docker compose logs --tail=100 scheduler
+          docker compose --env-file .env --env-file versions.env logs --tail=100 scheduler
           exit 1
 
       # The canonical acceptance check, run exactly as an operator would run it
@@ -138,5 +138,5 @@ jobs:
       - name: Dump logs on failure
         if: failure()
         run: |
-          docker compose ps -a || true
-          docker compose logs --tail=200 || true
+          docker compose --env-file .env --env-file versions.env ps -a || true
+          docker compose --env-file .env --env-file versions.env logs --tail=200 || true

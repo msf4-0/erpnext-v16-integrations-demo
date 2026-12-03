@@ -544,6 +544,7 @@ app.post('/api/work-orders', async (req, res) => {
     // Fetch BOM operations so that ERPNext saves the operations table on the Work Order.
     // Without this, the operations table is empty in REST creation, causing ERPNext to create 0 Job Cards upon submission.
     let woOperations = [];
+    let bomCompany = null;
     try {
       // Get valid workstation list to avoid LinkValidationError
       let validStationNames = new Set();
@@ -558,6 +559,7 @@ app.post('/api/work-orders', async (req, res) => {
 
       const bomResp = await erpnextAPI.get(`/BOM/${bom_no}`);
       const bomData = bomResp.data.data;
+      bomCompany = bomData.company || null;
       if (Array.isArray(bomData.operations) && bomData.operations.length > 0) {
         woOperations = bomData.operations.map(op => {
           let opStation = (workstation && workstation !== 'Unassigned') ? workstation : (op.workstation || '');
@@ -600,15 +602,21 @@ app.post('/api/work-orders', async (req, res) => {
     const formattedStart = formatERPDatetime(planned_start_date, '08:00:00');
     const formattedEnd = formatERPDatetime(planned_end_date || planned_start_date, '17:00:00');
 
+    const woCompany = company || bomCompany;
+    if (!woCompany) {
+      return res.status(400).json({ success: false, error: `Could not read the company of BOM ${bom_no} from ERPNext.` });
+    }
+    const defaults = (wip_warehouse && fg_warehouse) ? {} : await companyWarehouses(woCompany);
+
     const payload = {
       production_item,
       bom_no,
       qty: Number(qty),
       planned_start_date: formattedStart,
       planned_end_date: formattedEnd,
-      company: company || 'SHRDC',
-      wip_warehouse: wip_warehouse || 'Work In Progress - SHRDC',
-      fg_warehouse: fg_warehouse || 'Finished Goods - SHRDC',
+      company: woCompany,
+      wip_warehouse: wip_warehouse || defaults.wip_warehouse,
+      fg_warehouse: fg_warehouse || defaults.fg_warehouse,
       use_multi_level_bom: 1,
       skip_transfer: 0
     };
@@ -732,41 +740,32 @@ app.get('/api/work-orders/timers', (req, res) => {
   res.json({ success: true, timers });
 });
 
-// Helper: Top-up missing raw material item stock in ERPNext
-const autoReplenishStock = async (itemCode, minQty = 100000) => {
-  try {
-    const pad = n => String(n).padStart(2, '0');
-    const d = new Date();
-    const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-    const receiptDoc = {
-      stock_entry_type: 'Material Receipt',
-      purpose: 'Material Receipt',
-      company: 'SHRDC',
-      posting_date: today,
-      items: [
-        {
-          item_code: itemCode,
-          t_warehouse: 'Stores - SHRDC',
-          qty: minQty,
-          basic_rate: 10,
-          allow_zero_valuation_rate: 1
-        }
-      ]
-    };
-
-    const r = await erpnextAPI.post('/Stock Entry', receiptDoc);
-    const steName = r.data.data.name;
-    await erpnextAPI.put(`/Stock Entry/${steName}`, { docstatus: 1 });
-    console.log(`📦 Auto-replenished ${minQty} units of ${itemCode} (Receipt: ${steName})`);
-    return steName;
-  } catch (err) {
-    console.warn(`Could not auto-replenish stock for ${itemCode}:`, err.message);
-    return null;
-  }
+const shortageError = (itemCode) => {
+  const e = new Error(`Not enough stock of ${itemCode} in ERPNext. Receive or transfer it in ERPNext, then try again.`);
+  e.shortage = itemCode;
+  return e;
 };
 
-// Helper: Clean up or submit existing draft Stock Entries for a Work Order
+const companyWarehouses = async (company) => {
+  try {
+    const r = await erpnextAPI.get('/Work Order', {
+      params: {
+        fields: JSON.stringify(['wip_warehouse', 'fg_warehouse']),
+        filters: JSON.stringify([['company', '=', company], ['docstatus', '<', 2], ['wip_warehouse', 'is', 'set'], ['fg_warehouse', 'is', 'set']]),
+        order_by: 'creation desc',
+        limit_page_length: 1
+      }
+    });
+    const w = (r.data.data || [])[0];
+    if (w) return w;
+  } catch (e) {
+    console.warn(`Could not read recent Work Order warehouses for ${company}:`, e.message);
+  }
+  const c = await erpnextAPI.get(`/Company/${encodeURIComponent(company)}`);
+  const abbr = c.data.data.abbr;
+  return { wip_warehouse: `Work In Progress - ${abbr}`, fg_warehouse: `Finished Goods - ${abbr}` };
+};
+
 const cleanDraftStockEntries = async (woId) => {
   try {
     const drafts = await erpnextAPI.get('/Stock Entry', {
@@ -829,13 +828,10 @@ const performMaterialTransfer = async (woId, qty) => {
       console.warn(`Attempt ${attempt + 1} Material Transfer error for WO ${woId}:`, errStr.slice(0, 300));
 
       // Check if insufficient stock for a specific item
-      const match = errStr.match(/For the item <strong>(.*?)<\/strong>/i) || errStr.match(/Item (.*?):/i);
-      if (match && match[1] && attempt < 2) {
-        const missingItem = match[1].trim();
-        console.log(`Auto-replenishing shortage item: "${missingItem}"`);
-        await autoReplenishStock(missingItem);
+      const match = /InsufficientStock|NegativeStock|units of|needed in Warehouse/i.test(errStr) && (errStr.match(/For the item <strong>(.*?)<\/strong>/i) || errStr.match(/Item (.*?):/i));
+      if (match && match[1]) {
         await cleanDraftStockEntries(woId);
-        continue;
+        throw shortageError(match[1].trim());
       }
 
       // Check if duplicate entry error
@@ -988,13 +984,10 @@ const performManufactureEntry = async (woId, qty, elapsedSeconds) => {
       }
 
       // Check if raw materials shortage
-      const match = errStr.match(/For the item <strong>(.*?)<\/strong>/i) || errStr.match(/Item (.*?):/i);
-      if (match && match[1] && attempt < 2) {
-        const missingItem = match[1].trim();
-        console.log(`Auto-replenishing shortage item for manufacture: "${missingItem}"`);
-        await autoReplenishStock(missingItem);
+      const match = /InsufficientStock|NegativeStock|units of|needed in Warehouse/i.test(errStr) && (errStr.match(/For the item <strong>(.*?)<\/strong>/i) || errStr.match(/Item (.*?):/i));
+      if (match && match[1]) {
         await cleanDraftStockEntries(woId);
-        continue;
+        throw shortageError(match[1].trim());
       }
 
       if (errStr.includes('already manufactured') || errStr.includes('Completed')) {
@@ -1827,9 +1820,9 @@ app.post('/api/batch-work-orders', async (req, res) => {
           qty: Number(qty),
           planned_start_date: startDateStr,
           planned_end_date: endDateStr,
-          company: company || 'SHRDC',
-          wip_warehouse: wip_warehouse || 'Work In Progress - SHRDC',
-          fg_warehouse: fg_warehouse || 'Finished Goods - SHRDC',
+          company,
+          wip_warehouse,
+          fg_warehouse,
           workstation: workstation,
           sales_order: sales_order,
           description: fullDesc
@@ -2705,12 +2698,16 @@ app.get('/api/schedule', async (req, res) => {
     console.log(`[SCHEDULE] Virtual Work Orders: ${metrics.fetchVirtualWorkOrderListMs}ms list + ${metrics.fetchVirtualWorkOrderDetailsMs}ms details`);
     console.log(`[SCHEDULE] ERPNext request count: ${totalERPNextRequests} (Workstation: 1, Work Orders: ${1 + woNames.length}, Job Cards: ${1 + jcNames.length}, Virtual Work Orders: ${1 + (metrics.virtualWorkOrderDetailsCount || 0)})\n`);
 
+    const liveJobCards = jobCardsDetails.filter(Boolean);
+    const liveIds = new Set([...liveJobCards.map(j => j.name), ...enrichedWorkOrders.map(w => w.name)]);
+    const liveTimers = Object.fromEntries(Object.entries(loadTimers()).filter(([id]) => liveIds.has(id)));
+
     res.json({
       workstations: workstations,
-      jobCards: jobCardsDetails.filter(Boolean),
+      jobCards: liveJobCards,
       workOrders: enrichedWorkOrders,
       batchGroups: batchGroupsList,
-      timers: loadTimers()
+      timers: liveTimers
     });
   } catch (error) {
     console.error('Error fetching schedule:', error.response ? error.response.data : error.message);

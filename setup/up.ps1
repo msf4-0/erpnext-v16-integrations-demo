@@ -319,7 +319,12 @@ if ($hostNgrok -and $script:IsWindowsHost) {
 # ---------------------------------------------------------------------------
 Write-Step '2/11  preparing the Node-RED flow file'
 $flowsPath = Join-Path $SandboxDir 'node-red/flows.json'
-if (-not (Test-Path $flowsPath)) {
+if ((Test-Path -LiteralPath $flowsPath -PathType Container) -and @(Get-ChildItem -LiteralPath $flowsPath -Force).Count -eq 0) {
+    # Docker creates an empty DIRECTORY when the bind source is missing at create time.
+    Remove-Item -LiteralPath $flowsPath -Force
+    Write-Info 'removed the empty flows.json directory Docker left behind'
+}
+if (-not (Test-Path -LiteralPath $flowsPath -PathType Leaf)) {
     Set-Content -LiteralPath $flowsPath -Value '[]' -Encoding ASCII
     Write-Info 'wrote placeholder flows.json (the real flow is built in step 8)'
 } else {
@@ -335,7 +340,7 @@ if ($Fresh) {
     $backupScript = Join-Path $PSScriptRoot 'backup.ps1'
     if (Test-Path $backupScript) {
         Write-Info 'backing up the site before removing the volumes'
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $backupScript
+        & ((Get-Process -Id $PID).Path) -NoProfile -ExecutionPolicy Bypass -File $backupScript
         if ($LASTEXITCODE -ne 0) { throw 'backup failed - refusing to delete the volumes' }
     }
     $env:ALLOW_SITE_RECREATE = '1'
@@ -356,7 +361,7 @@ if ($Fresh) {
 # the 3 GB bench image whenever its tag is missing - the 25-40 minute stall.
 $pullScript = Join-Path $PSScriptRoot 'pull-bench.ps1'
 if (Test-Path $pullScript) {
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $pullScript
+    & ((Get-Process -Id $PID).Path) -NoProfile -ExecutionPolicy Bypass -File $pullScript
     if ($LASTEXITCODE -eq 2) { Write-Warn 'continuing with a local build' }
 }
 if ((Invoke-Compose @('create')) -ne 0) { throw 'docker compose create failed' }
@@ -719,6 +724,22 @@ if (-not $SkipInstall) {
     } else {
         Write-Info 'go-kart demo data seeded (GO-KART BOM: frame, wheels, steering wheel, seat)'
     }
+
+    # 8b-3. MES demo data: Voltra P1 items, BOMs, workstations, demo work orders
+    # and job cards, plus the go-kart cell, routed BOM, stock and an open go-kart
+    # order. Needs the GO-KART items from 8b-2. Idempotent.
+    Write-Step '8b-3/11 MES demo data (items, BOMs, workstations, work orders, job cards)'
+    $mesDir = Join-Path $DemoDir 'erpnext-copilot\mes'
+    Invoke-BenchRoot 'rm -rf /tmp/mes-seed && mkdir -p /tmp/mes-seed/setup /tmp/mes-seed/sites' | Out-Null
+    foreach ($f in @('seed_mes.py', 'products.yaml', 'setup\gokart_setup.py', 'sites\p1-shah-alam.yaml')) {
+        Invoke-Compose @('cp', (Join-Path $mesDir $f), "bench:/tmp/mes-seed/$($f -replace '\\', '/')") | Out-Null
+    }
+    Invoke-BenchRoot 'chown -R frappe:frappe /tmp/mes-seed' | Out-Null
+    if ((Invoke-Bench 'SITE_NAME=frontend bash /tmp/scripts/seed-mes-demo.sh /tmp/mes-seed') -ne 0) {
+        Add-Failure 'seed-mes' 'MES demo data seeding failed - the MES pages and go-kart job cards will be missing'
+    } else {
+        Write-Info 'MES demo data seeded (P1 items, BOMs, workstations, work orders, job cards, go-kart cell)'
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -797,9 +818,9 @@ if (-not $flowSrc -or -not (Test-Path $flowSrc)) {
     if (-not $python) { throw 'python is required to build the Node-RED flow' }
 
     & $python.Source $builder --src $flowSrc --out $flowsPath `
-        --erpnext-url 'http://bench:8000' --erpnext-token $erpToken `
-        --shopify-store $shopifyStore --shopify-version $shopifyVersion `
-        --shopify-token $shopifyToken --site $siteName
+        --erpnext-url 'http://bench:8000' "--erpnext-token=$erpToken" `
+        "--shopify-store=$shopifyStore" "--shopify-version=$shopifyVersion" `
+        "--shopify-token=$shopifyToken" "--site=$siteName"
     if ($LASTEXITCODE -ne 0) { Write-Warn "flow builder exited $LASTEXITCODE" }
 }
 

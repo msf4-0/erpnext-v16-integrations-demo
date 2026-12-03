@@ -8,8 +8,8 @@ the two. Regenerate with the commands in the last section.
 
 | Component | Value | How it was measured |
 |---|---|---|
-| Frappe | **16.35.0** | `bench --site frontend version` |
-| ERPNext | **16.35.0** | `bench --site frontend version` |
+| Frappe | **16.61.0** pinned in `versions.env` (`ERPNEXT_BASE`); last measured **16.35.0** on 2026-11-17, before the upgrade | `bench --site frontend version` |
+| ERPNext | **16.61.0** pinned in `versions.env` (`ERPNEXT_BASE`); last measured **16.35.0** on 2026-11-17, before the upgrade | `bench --site frontend version` |
 | MariaDB | **11.8** | `versions.env`, `docker ps` |
 | Redis (cache + queue) | **6.2-alpine** | `versions.env`, `docker ps` |
 | Metabase | **v0.58.38.2** | `docker ps` |
@@ -49,8 +49,8 @@ the two. Regenerate with the commands in the last section.
 
 | App | Version | Source |
 |---|---|---|
-| frappe | 16.35.0 | image |
-| erpnext | 16.35.0 | image |
+| frappe | 16.61.0 pinned (last measured 16.35.0 pre-upgrade) | image |
+| erpnext | 16.61.0 pinned (last measured 16.35.0 pre-upgrade) | image |
 | barcode_shrdc | 0.0.2 | bind mount (`repos/barcode-shrdc-v16-fixed`) |
 | shopify | 0.0.1 | image (`bake/bench.Dockerfile`) |
 |  | 16.3.0 | image (`bake/bench.Dockerfile`) |

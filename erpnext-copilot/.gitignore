@@ -1,0 +1,26 @@
+node_modules/
+.lowdefy/
+.env
+.env.*
+!.env.example
+data/
+*.log
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.DS_Store
+Thumbs.db
+
+# MES API secrets (never commit)
+mes/.secrets/
+
+# Appsmith database/app backups (contain user records)
+mes/state/appsmith-db-backup-*.gz
+mes/state/appsmith-backup-*.json
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Pre-demo ERPNext site backups (contain user records)
+mes/state/pre-demo-backup-*/

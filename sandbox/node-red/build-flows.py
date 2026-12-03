@@ -38,11 +38,32 @@ import sys
 # --- patterns found in the shipped export -----------------------------------
 RE_LOCAL_ERPNEXT = re.compile(r"https?://(?:localhost|127\.0\.0\.1):8000")
 RE_SHOPIFY_BASE = re.compile(r"https://[A-Za-z0-9-]+\.myshopify\.com/admin/api/[0-9A-Za-z-]+")
+# A bare host, for function nodes that keep `process.env.SHOPIFY_STORE || '<host>'`
+# as a fallback - the full-URL regex above cannot see those.
+RE_SHOPIFY_HOST = re.compile(r"[A-Za-z0-9-]+\.myshopify\.com")
 RE_ERPNEXT_TOKEN = re.compile(r"token\s+[0-9A-Za-z]{6,}:[0-9A-Za-z]{6,}")
 RE_SHOPIFY_TOKEN = re.compile(r"shpat_[0-9A-Za-z]+")
+# The committed source flow carries a dummy token (shpat_aaaa...) so no real
+# secret lives in git. A token made of one repeated character is that kind of
+# placeholder: it is blanked when no real token is given, never a hard error.
+RE_PLACEHOLDER_TOKEN = re.compile(r"shpat_([0-9A-Za-z])\1+(?![0-9A-Za-z])")
+DEFAULT_SHOPIFY_STORE = "4e1075.myshopify.com"
+DEFAULT_SHOPIFY_VERSION = "2026-04"
 RE_EMPTY_SHOPIFY_HEADER = re.compile(r'("X-Shopify-Access-Token"\s*:\s*)""')
 
 SHOPIFY_HEADER = "x-shopify-access-token"
+
+# Written in place of a shpat_... value when no Shopify token is configured, so
+# the flow stays self-consistent - one header that names the problem - instead of
+# carrying the export's fake placeholder, which looks like a real credential.
+# Deliberately not matched by RE_SHOPIFY_TOKEN, so it can never trip the
+# "stray token" check below.
+SHOPIFY_TOKEN_SENTINEL = "__SHOPIFY_ACCESS_TOKEN_NOT_CONFIGURED__"
+
+# Same idea for the store host. The tracked export points at the original
+# author's shop; rewriting it to an inert host means a clone without SHOPIFY_STORE
+# never ships a flow aimed at somebody else's store.
+SHOPIFY_STORE_SENTINEL = "__SHOPIFY_STORE_NOT_CONFIGURED__"
 
 
 class Counter(dict):
@@ -62,9 +83,15 @@ def transform_string(value: str, cfg: dict) -> str:
     out, n = RE_LOCAL_ERPNEXT.subn(cfg["erpnext_url"], out)
     stats.add("erpnext_url_rewritten", n)
 
-    # 2. Shopify Admin API base (store host + API version).
-    out, n = RE_SHOPIFY_BASE.subn(cfg["shopify_base"], out)
+    # 2. Shopify Admin API base (store host + API version), then any bare store
+    # host. The exported host is ALWAYS replaced - with an inert sentinel when no
+    # store is configured - so a store-less clone can never ship a flow aimed at
+    # someone else's shop.
+    store_host = cfg["shopify_store"] or SHOPIFY_STORE_SENTINEL
+    out, n = RE_SHOPIFY_BASE.subn("https://%s/admin/api/%s" % (store_host, cfg["shopify_version"]), out)
     stats.add("shopify_base_rewritten", n)
+    out, n = RE_SHOPIFY_HOST.subn(store_host, out)
+    stats.add("shopify_host_rewritten", n)
 
     # 3. ERPNext Authorization: token <key>:<secret>
     if cfg["erpnext_token"]:
@@ -72,12 +99,16 @@ def transform_string(value: str, cfg: dict) -> str:
         stats.add("erpnext_token_rewritten", n)
 
     # 4. Shopify Admin tokens (there were two different, conflicting ones).
-    if cfg["shopify_token"]:
-        out, n = RE_SHOPIFY_TOKEN.subn(cfg["shopify_token"], out)
-        stats.add("shopify_token_rewritten", n)
-        # 5. The empty-token bug inside function 16.
-        out, n = RE_EMPTY_SHOPIFY_HEADER.subn(r'\1"%s"' % cfg["shopify_token"], out)
-        stats.add("empty_shopify_token_fixed", n)
+    # ALWAYS rewritten. With no token configured the value becomes the sentinel:
+    # leaving the export's placeholder in place is exactly what made a store-less
+    # build die with "stray Shopify token(s) remain" (exit 2) instead of emitting
+    # a flow that can be deployed and simply cannot reach Shopify yet.
+    effective = cfg["shopify_token"] or SHOPIFY_TOKEN_SENTINEL
+    out, n = RE_SHOPIFY_TOKEN.subn(effective, out)
+    stats.add("shopify_token_rewritten", n)
+    # 5. The empty-token bug inside function 16.
+    out, n = RE_EMPTY_SHOPIFY_HEADER.subn(r'\1"%s"' % effective, out)
+    stats.add("empty_shopify_token_fixed", n)
 
     return out
 
@@ -123,22 +154,31 @@ def main() -> int:
     ap.add_argument("--out", required=True, help="flows.json to write")
     ap.add_argument("--erpnext-url", default="http://bench:8000")
     ap.add_argument("--erpnext-token", default="", help="api_key:api_secret")
-    ap.add_argument("--shopify-store", default="4e1075.myshopify.com")
+    ap.add_argument("--shopify-store", default="", help="store host, e.g. your-store.myshopify.com")
     ap.add_argument("--shopify-version", default="2026-04")
-    ap.add_argument("--shopify-token", default="")
+    ap.add_argument(
+        "--shopify-token",
+        default="",
+        help="Admin API token; blank is allowed (the flow is built with a sentinel and Shopify calls 401 until it is set)",
+    )
     ap.add_argument("--site", default="frontend", help="ERPNext site name (for --site)")
     ap.add_argument(
         "--allow-missing-tokens",
         action="store_true",
-        help="write the flow even if tokens are blank (endpoints will 401)",
+        help="do not print the missing-token warnings (they never block a build)",
     )
     args = ap.parse_args()
 
     cfg = {
         "erpnext_url": args.erpnext_url.rstrip("/"),
         "erpnext_token": args.erpnext_token.strip(),
-        "shopify_base": "https://%s/admin/api/%s"
-        % (args.shopify_store, args.shopify_version),
+        "shopify_store": args.shopify_store.strip(),
+        "shopify_version": args.shopify_version,
+        "shopify_base": (
+            "https://%s/admin/api/%s" % (args.shopify_store.strip(), args.shopify_version)
+            if args.shopify_store.strip()
+            else ""
+        ),
         "shopify_token": args.shopify_token.strip(),
     }
 
@@ -155,15 +195,23 @@ def main() -> int:
     blob = json.dumps(built)
     if "localhost:8000" in blob or "127.0.0.1:8000" in blob:
         problems.append("a Node-RED node still targets localhost:8000")
-    stray = sorted(set(RE_SHOPIFY_TOKEN.findall(blob)))
+    # The sentinel is ours and expected; any OTHER shpat_ means the export changed
+    # shape and a stale credential survived - that one stays a hard failure.
+    known_tokens = {SHOPIFY_TOKEN_SENTINEL}
     if cfg["shopify_token"]:
-        stray = [tok for tok in stray if tok != cfg["shopify_token"]]
+        known_tokens.add(cfg["shopify_token"])
+    stray = sorted(tok for tok in set(RE_SHOPIFY_TOKEN.findall(blob)) if tok not in known_tokens)
     if stray:
         problems.append("stray Shopify token(s) remain: %s" % ", ".join(stray))
     if not cfg["erpnext_token"]:
         problems.append("no ERPNext API token supplied (Authorization will 401)")
     if not cfg["shopify_token"]:
-        problems.append("no Shopify Admin token supplied (Shopify calls will 401)")
+        problems.append(
+            "no Shopify Admin token supplied - Shopify nodes carry %s and will 401 until one is set"
+            % SHOPIFY_TOKEN_SENTINEL
+        )
+    if not cfg["shopify_store"]:
+        problems.append("no Shopify store supplied - each node keeps the host from its export")
 
     hard = [p for p in problems if "stray" in p or "localhost" in p]
     if hard:
@@ -189,7 +237,11 @@ def main() -> int:
     print("  ERPNext base : %s" % cfg["erpnext_url"])
     print("  Shopify base : %s" % cfg["shopify_base"])
     print("  ERPNext token: %s" % ("set" if cfg["erpnext_token"] else "MISSING"))
-    print("  Shopify token: %s" % ("set" if cfg["shopify_token"] else "MISSING"))
+    print(
+        "  Shopify token: %s"
+        % ("set" if cfg["shopify_token"] else "MISSING (%s)" % SHOPIFY_TOKEN_SENTINEL)
+    )
+    print("  Shopify store: %s" % (cfg["shopify_store"] or "MISSING (%s)" % SHOPIFY_STORE_SENTINEL))
     return 0
 
 

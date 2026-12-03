@@ -58,10 +58,20 @@ mkdir -p logs
 mkdir -p frontend/logs
 mkdir -p sites/assets
 mkdir -p sites
-if [ ! -f sites/apps.txt ]; then
-    echo "seed: writing sites/apps.txt"
-    printf 'frappe\nerpnext\nbarcode_shrdc\nshopify\nitem_tracking\nmetabase_integration\nmy_invois\n' > sites/apps.txt
-fi
+# sites/apps.txt MUST list every app before the first `bench migrate` below.
+# Docker copies the image's sites/ into a fresh volume, so the file always
+# exists - usually with only frappe + erpnext - and the old "write it only if
+# missing" guard never fired. Frappe's migrate then treats every DocType of an
+# app missing from apps.txt as an orphan and DELETES it (Tracked Item, Barcode
+# Printing, ...). Merge the full list unconditionally instead.
+echo "seed: ensuring every app is listed in sites/apps.txt"
+touch sites/apps.txt
+if [ -s sites/apps.txt ] && [ -n "$(tail -c 1 sites/apps.txt)" ]; then printf '\n' >> sites/apps.txt; fi
+for app in frappe erpnext barcode_shrdc shopify item_tracking metabase_integration my_invois; do
+    [ -d "apps/${app}" ] || continue
+    grep -qx "${app}" sites/apps.txt || echo "${app}" >> sites/apps.txt
+done
+echo "seed: sites/apps.txt -> $(tr '\n' ' ' < sites/apps.txt)"
 
 # --- db/redis endpoints in the GLOBAL config ---------------------------------
 # The base image ships a sites/common_site_config.json containing only
@@ -132,6 +142,19 @@ bench --site "${SITE}" migrate --skip-search-index || true
 bench --site "${SITE}" clear-cache
 bench --site "${SITE}" clear-website-cache || true
 
+# --- turn the scheduler back on ---------------------------------------------
+# The dump carries System Settings.enable_scheduler = 0, so a restored site had
+# the scheduler switched off even though setup.ps1 step 5b starts `bench
+# schedule`. start_scheduler -> enqueue_events_for_all_sites -> (scheduler.py
+# :118) is_scheduler_inactive() -> is_scheduler_disabled() reads THIS field, so
+# the process ran and enqueued nothing: tabScheduled Job Log stayed at 0 rows
+# and no scheduled job ever fired on a fresh clone.
+# It must go through System Settings; `bench set-config enable_scheduler 1`
+# writes site_config.json, which is_scheduler_disabled() does not consult.
+echo "seed: enabling the scheduler (System Settings.enable_scheduler)"
+bench --site "${SITE}" execute frappe.utils.scheduler.enable_scheduler \
+    || echo "seed: WARN - could not enable the scheduler; scheduled jobs will not fire" >&2
+
 # --- all eight apps: install whatever the dump predates ---------------------
 # The dump was taken at some earlier point in the demo's life, so it does not
 # carry every app that is now in the image (historically it lacked my_invois;
@@ -142,8 +165,15 @@ bench --site "${SITE}" clear-website-cache || true
 # this whole package exists to remove.
 #   SKIP_APPS="my_invois" opts a conflicting LHDN layer out for one site.
 echo "seed: installing all apps (idempotent; the dump covers most of them)"
+# Prefer the checkout's copy (mounted read-only at /sandbox-scripts): a prebuilt
+# image published before an installer fix would otherwise keep running the
+# old, buggy logic on every fresh clone.
 INSTALLER=/usr/local/bin/install-all-apps.sh
-if [ ! -x "${INSTALLER}" ]; then
+if [ -f /sandbox-scripts/install-all-apps.sh ]; then
+    INSTALLER=/sandbox-scripts/install-all-apps.sh
+fi
+echo "seed: installer -> ${INSTALLER}"
+if [ ! -f "${INSTALLER}" ]; then
     echo "seed: ERROR - ${INSTALLER} is missing from the bench image." >&2
     echo "      The image is older than P7; rebuild with: docker compose build bench" >&2
     exit 1
@@ -187,6 +217,20 @@ if [ -f "${GOKART_SEEDER}" ]; then
     fi
 else
     echo "seed: WARN ${GOKART_SEEDER} not mounted - skipping go-kart demo data" >&2
+fi
+
+# --- MES demo data ------------------------------------------------------------
+# The MES pages need the Voltra P1 items, BOMs, workstations and open work
+# orders with job cards, and the go-kart needs its routed BOM on cell P1-GKA-01
+# so its orders get job cards too. None of that is in the dump. Idempotent.
+MES_SEEDER="/sandbox-scripts/seed-mes-demo.sh"
+if [ -f "${MES_SEEDER}" ] && [ -d /mes-seed ]; then
+    echo "seed: MES demo data (items, BOMs, workstations, work orders, job cards, go-kart cell)"
+    if ! SITE_NAME="${SITE}" bash "${MES_SEEDER}" /mes-seed; then
+        echo "seed: WARN MES demo seeding failed - the MES pages will be empty" >&2
+    fi
+else
+    echo "seed: WARN ${MES_SEEDER} or /mes-seed not mounted - skipping MES demo data" >&2
 fi
 
 # --- Metabase metadata (dashboards + the ERPNext data source) --------------

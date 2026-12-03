@@ -61,7 +61,7 @@ Open `.env` and replace the placeholder passwords (`DB_ROOT_PASSWORD`,
 `__FILL_ME__` are treated as demo defaults: the stack logs them, and refuses to
 start when `ENVIRONMENT=production`. **Never commit `.env`** — it is gitignored.
 
-`versions.env` pins every image. `ERPNEXT_BASE=frappe/erpnext:v16.35.0` is the
+`versions.env` pins every image. `ERPNEXT_BASE=frappe/erpnext:v16.61.0` is the
 base for the bench image; change it only deliberately.
 
 ## 4. The setup command
@@ -165,7 +165,7 @@ Nothing in the default flow depends on any of them.
 | Workflow | Command | What it does |
 |---|---|---|
 | **Restore demo data** (default) | `bash ./setup/up-linux.sh` (Windows: `.\setup\up.ps1`) | restores `seed/frontend-database.sql.gz`, then installs any app the dump predates |
-| **From-scratch site** | `docker compose exec bench bash /tmp/comp-demo-bootstrap/provision-base.sh 16` | `bench new-site` + installs every app, **no demo data** |
+| **From-scratch site** | `docker compose --env-file .env --env-file versions.env exec bench bash /tmp/comp-demo-bootstrap/provision-base.sh 16` | `bench new-site` + installs every app, **no demo data** |
 
 Running both against the same `bench_sites` volume is not needed and not
 supported: `seed` exits immediately when `sites/<site>/site_config.json`
@@ -208,23 +208,30 @@ the default project.
 Equivalent manual commands:
 
 ```bash
-docker compose exec -T bench bench --site frontend version
-docker compose exec -T bench bench --site frontend list-apps
+# Every compose command in this document needs BOTH env files.
+# docker-compose.yml guards ERPNEXT_BASE, MARIADB, NODE_RED and METABASE with
+# `:?` and refuses to parse without them ("Load versions.env before starting
+# Compose"). `docker compose exec` happens to work without them; up/create/
+# build/stop/ps do not.
+DC="docker compose --env-file .env --env-file versions.env"
+
+$DC exec -T bench bench --site frontend version
+$DC exec -T bench bench --site frontend list-apps
 curl -H "Host: frontend" http://localhost:8000/api/method/ping
 ```
 
 ## 7. Stop / restart / persist
 
 ```bash
-docker compose stop          # stop, keep containers and data
-docker compose start         # start again (site intact, no reinstall)
-docker compose restart bench # after config changes
-docker compose down          # remove containers, KEEP volumes (db_data, bench_sites)
+$DC stop          # stop, keep containers and data
+$DC start         # start again (site intact, no reinstall)
+$DC restart bench # after config changes
+$DC down          # remove containers, KEEP volumes (db_data, bench_sites)
 ```
 
 `db_data` (MariaDB) and `bench_sites` (site files, uploaded assets, config) are
 named volumes, so a `down` + `up` cycle keeps all data. The seeder detects the
-existing site and does nothing. **`docker compose down -v` deletes the demo.**
+existing site and does nothing. **`$DC down -v` deletes the demo.**
 It is never part of any documented flow.
 
 ## 8. Troubleshooting
@@ -232,14 +239,14 @@ It is never part of any documented flow.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Build fails: `apps/<app>/<app>/hooks.py is missing` | `repos/` is incomplete (shallow export, partial clone, antivirus quarantine) | re-clone; `git status` must be clean; the guard fails loudly on purpose |
-| Build fails during `pip install` | no network to PyPI | check connectivity, then re-run `docker compose build bench` (layers are cached) |
+| Build fails during `pip install` | no network to PyPI | check connectivity, then re-run `$DC build bench` (layers are cached) |
 | Build fails in the import smoke test | an app's dependency did not install | read the `IMPORT FAILED:` line; it names the app and the module |
 | `seed` exits 1: no site and no dump | `seed/frontend-database.sql.gz` missing (e.g. Git LFS not pulled) | `git lfs pull`, or provision from scratch (section 4) |
-| `ERROR: install-all-apps finished INCOMPLETE` | an app failed to install | the failed names are printed; run `docker compose exec -T bench bash /usr/local/bin/install-all-apps.sh` for the full log |
-| Site 500s with `(1045) Access denied` | container got a new bridge IP after restart | self-healing grant runs at every container start; `docker compose restart bench` re-runs it |
-| `404 localhost does not exist` | no default site bound | `docker compose exec -T bench bench use frontend` |
+| `ERROR: install-all-apps finished INCOMPLETE` | an app failed to install | the failed names are printed; run `$DC exec -T bench bash /usr/local/bin/install-all-apps.sh` for the full log |
+| Site 500s with `(1045) Access denied` | container got a new bridge IP after restart | self-healing grant runs at every container start; `$DC restart bench` re-runs it |
+| `404 localhost does not exist` | no default site bound | `$DC exec -T bench bench use frontend` |
 | Desk reload-loops, `/assets/<app>/...js` 404 | asset symlink missing in `sites/assets` | recreated on every bench start; verify with `verify-deployment.sh` check 7 |
-| Login fails after a restore | restored DB carries the old `db_password` | seeder aligns it; re-run `docker compose run --rm seed` |
+| Login fails after a restore | restored DB carries the old `db_password` | seeder aligns it; re-run `$DC run --rm seed` |
 
 Never "fix" a deployment by deleting volumes, reinstalling the site, or
 replacing the bench image with one built on another machine.

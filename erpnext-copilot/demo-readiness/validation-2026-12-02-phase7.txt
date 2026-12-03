@@ -1,0 +1,109 @@
+SHRDC demo validation  2026-12-02 11:06:27  sections: containers, endpoints, data, scan, metabase, branding, company, e2e
+
+== Containers
+PASS  comp_demo-db-1  -  running, health healthy, restart unless-stopped, started 2026-12-02T02:53:23
+PASS  comp_demo-redis-cache-1  -  running, health healthy, restart unless-stopped, started 2026-12-02T02:53:22
+PASS  comp_demo-redis-queue-1  -  running, health healthy, restart unless-stopped, started 2026-12-02T02:53:23
+PASS  comp_demo-bench-1  -  running, health healthy, restart unless-stopped, started 2026-12-02T02:53:35
+PASS  comp_demo-scheduler-1  -  running, health healthy, restart unless-stopped, started 2026-12-02T02:53:35
+PASS  comp_demo-metabase-1  -  running, health healthy, restart unless-stopped, started 2026-12-02T02:53:35
+PASS  comp_demo-node-red-1  -  running, health healthy, restart unless-stopped, started 2026-12-02T02:53:36
+PASS  comp_demo-webhook-sink-1  -  running, health healthy, restart unless-stopped, started 2026-12-02T02:53:22
+PASS  appsmith  -  running, health healthy, restart unless-stopped, started 2026-12-02T02:53:37
+PASS  bench apps installed (bind-mounted and docker-cp apps survive)  -  erpnext, item_tracking, barcode_shrdc, metabase_integration, my_invois, dsh_bridge, shopify
+
+== Web endpoints
+PASS  ERPNext :8000 /api/method/ping  -  HTTP 200
+PASS  ERPNext desk assets load  -  57/57 files
+PASS  Production Scheduler :3001 /api/health  -  HTTP 200 {"status": "Server is running", "timestamp": "2026-12-02T03:06:34.513Z"}
+PASS  Metabase :3005 /api/health  -  HTTP 200
+PASS  Appsmith :8081 /api/v1/health  -  HTTP 200
+PASS  Node-RED :1880  -  HTTP 200
+PASS  Copilot helper :4010 /health  -  HTTP 200, ERPNext 16.35.0
+PASS  Copilot helper :4010 /floor  -  HTTP 200
+PASS  Copilot floor snapshot (live ERPNext)  -  HTTP 200, 13 workstations, problems []
+PASS  Lowdefy copilot :3011  -  HTTP 200
+
+== ERPNext data health (mes/setup/data_audit.py, read-only)
+PASS  data_audit.py ran  -  38 checks
+PASS  orphans, drafts, Bin vs ledger, Error Log, Shopify leftovers, Go-Kart mixing = 0  -  all 0
+PASS  serial_ledger_mismatch (known SHRDC residual, max 1)  -  1: SEAT-001@Stores - SHRDC: 4 serials vs 1 ledger
+PASS  tracked_ledger_mismatch (known SHRDC residual, max 4)  -  4: FRM-001@Work In Progress - SHRDC: 1 units vs 4 ledger, SEAT-001@Work In Progress - SHRDC: 1 units vs 4 ledger, STR-001@Work In Progress - SHRDC: 1 units vs 4 ledger, WHL-001@Work In Progress - SHRDC: 4 units vs 16 ledger
+PASS  Go-Kart cell P1-GKA-01 exists  -  P1-GKA-01
+PASS  MFG-WO-2026-00235 is an open work order  -  MFG-WO-2026-00235 GO-KART [Voltra Power Tools Sdn Bhd] Not Started
+PASS  MFG-WO-2026-00203 is an open work order  -  MFG-WO-2026-00203 FG-DRL-800-B [Voltra Power Tools Sdn Bhd] Not Started
+
+== Scan regression (mes/setup/test_scan_matrix.py, rolled back)
+PASS  scan matrix 107/107 pass (expect 107/107)  -  31s
+PASS  no commit attempted inside the test  -  0
+PASS  nothing left behind (scans, units, batches, stock entries, serials, counter)  -  unchanged
+
+== Metabase provisioning idempotency (metabase/provision.py)
+PASS  provision.py exits 0  -  exit 0, 12s
+PASS  provision.py made no changes  -  Summary: 0 created, 0 updated, 0 archived, 40 unchanged
+
+== SHRDC branding (no 'Voltra' visible)
+PASS  MES site config brand: SHRDC
+PASS  Appsmith MES pages (9) contain no 'Voltra'  -  app 'MES TEST', deployed Wed Dec 02 2026 01:59:56
+PASS  Appsmith Shopfloor shows SHRDC  -  2 occurrences
+PASS  Appsmith queries/JS contain no 'Voltra'  -  none
+PASS  MES API mes_sf_dashboard: no 'Voltra' in shown fields
+PASS  MES API mes_sf_jobs: no 'Voltra' in shown fields
+PASS  MES API mes_work_orders: no 'Voltra' in shown fields
+PASS  MES API mes_work_order_detail: no 'Voltra' in shown fields
+PASS  Copilot 3D floor page: no 'Voltra'
+PASS  Copilot floor labels: no 'Voltra' / '- VPT'
+PASS  Lowdefy copilot config/pages/logo: no 'Voltra', name has SHRDC
+PASS  Scheduler tab title SHRDC  -  SHRDC Production Scheduler
+PASS  Scheduler UI bundle: no 'Voltra'  -  /static/js/main.ab041bb2.js
+PASS  Scheduler board data: no 'Voltra' in shown fields
+PASS  Metabase /dashboard/8 'SHRDC · Production Overview': 9 cards run, no 'Voltra'/'- VPT'
+PASS  Metabase /dashboard/8 static embedding enabled
+PASS  Metabase /dashboard/9 'SHRDC · Shopfloor Quality (MES)': 9 cards run, no 'Voltra'/'- VPT'
+PASS  Metabase /dashboard/9 static embedding enabled
+PASS  Metabase /dashboard/10 'SHRDC · Inventory & Traceability': 11 cards run, no 'Voltra'/'- VPT'
+PASS  Metabase /dashboard/10 static embedding enabled
+
+== Default company and site scheduler
+PASS  ERPNext default company is SHRDC  -  SHRDC
+PASS  Global Defaults company is SHRDC or blank  -  ''
+PASS  no user/session default points at the plant company  -  1 default rows
+PASS  site scheduler stays disabled (Shopify jobs would re-import archived records)  -  disabled
+
+== Cross-app E2E: Go-Kart showcase and SHRDC drill (read-only)
+PASS  Scheduler work orders and job cards readable  -  32 work orders, 54 job cards
+PASS  Go-Kart: ERPNext MFG-WO-2026-00235 GO-KART x3 Not Started  -  BOM BOM-GO-KART-003 (active), produced 0, transferred 0
+PASS  Go-Kart: ERPNext job cards  -  PO-JOB00420@P1-GKA-01:Open, PO-JOB00421@P1-GKA-01:Open, PO-JOB00422@P1-GKA-01:Open
+PASS  Go-Kart: every job card at P1-GKA-01
+PASS  Go-Kart: MES work order detail matches ERPNext  -  {'status': 'Not Started', 'qty': 3.0, 'produced': 0.0, 'bom': 'BOM-GO-KART-003'}
+PASS  Go-Kart: MES station list shows the open job cards  -  MES ['PO-JOB00420', 'PO-JOB00421', 'PO-JOB00422'] vs ERPNext open ['PO-JOB00420', 'PO-JOB00421', 'PO-JOB00422']
+PASS  Go-Kart: MES Work Orders page lists it with the same status/qty  -  Not Started x3, late 1
+WARN  Go-Kart: order is not late on the demo day  -  planned start 2026-12-01 08:00:00 has passed, so the MES shows it as Late (DEMO-RUNBOOK.md section 6)
+PASS  Go-Kart: Scheduler shows the order with the same status/qty/BOM  -  Not Started x3
+PASS  Go-Kart: Scheduler job cards match (station, status)  -  3 job cards
+PASS  Go-Kart: Copilot 3D floor shows the same job cards and quantities  -  floor ['PO-JOB00420', 'PO-JOB00421', 'PO-JOB00422'] at ['P1-GKA-01']
+PASS  Go-Kart: Metabase Production Overview row matches  -  SHRDC P1 Shah Alam | Not Started | x3 | P1-GKA-01
+PASS  Go-Kart: Metabase job card queue matches  -  ['PO-JOB00420', 'PO-JOB00421', 'PO-JOB00422']
+PASS  Drill: ERPNext MFG-WO-2026-00203 FG-DRL-800-B x5 Not Started  -  BOM BOM-FG-DRL-800-B-002 (active), produced 0, transferred 0
+PASS  Drill: ERPNext job cards  -  PO-JOB00363@P1-FAL-01:Open, PO-JOB00364@P1-TST-01:Open, PO-JOB00365@P1-PCK-01:Open
+PASS  Drill: MES work order detail matches ERPNext  -  {'status': 'Not Started', 'qty': 5.0, 'produced': 0.0, 'bom': 'BOM-FG-DRL-800-B-002'}
+PASS  Drill: MES station list shows the open job cards  -  MES ['PO-JOB00363', 'PO-JOB00364', 'PO-JOB00365'] vs ERPNext open ['PO-JOB00363', 'PO-JOB00364', 'PO-JOB00365']
+PASS  Drill: MES Work Orders page lists it with the same status/qty  -  Not Started x5, late 1
+WARN  Drill: order is not late on the demo day  -  planned start 2026-11-30 08:00:00 has passed, so the MES shows it as Late (DEMO-RUNBOOK.md section 6)
+PASS  Drill: Scheduler shows the order with the same status/qty/BOM  -  Not Started x5
+PASS  Drill: Scheduler job cards match (station, status)  -  3 job cards
+PASS  Drill: Copilot 3D floor shows the same job cards and quantities  -  floor ['PO-JOB00363', 'PO-JOB00364', 'PO-JOB00365'] at ['P1-FAL-01', 'P1-PCK-01', 'P1-TST-01']
+PASS  Drill: Metabase Production Overview row matches  -  SHRDC P1 Shah Alam | Not Started | x5 | P1-FAL-01, P1-PCK-01, P1-TST-01
+PASS  Drill: Metabase job card queue matches  -  ['PO-JOB00363', 'PO-JOB00364', 'PO-JOB00365']
+PASS  Drill plan MFG-PP-2026-00009: ERPNext In Process, 7 work orders  -  00224 FG-DRL-800, 00225 SA-MOT-S, 00226 SA-ARM-S, 00227 SA-STA-S, 00228 SA-HSG-DRL, 00229 SA-HARN-S, 00230 SA-GBX-DRL
+PASS  Drill plan: MES Work Orders (plan filter) lists the same orders and statuses
+PASS  Drill plan: Scheduler shows the same open orders
+PASS  Drill plan: Metabase Production Overview lists the same orders
+PASS  Go-Kart: barcode sheet MFG-WO-2026-00235_GO-KART.csv is for this order  -  21 labels
+PASS  Go-Kart: 6 ERPNext serial labels Active in P1 Stores - VPT  -  FRM-001-0075 .. SEAT-001-0009
+PASS  Go-Kart: 15 unit labels (serial = barcode) In Stock in P1 Stores - VPT  -  STR-00850 .. WHL-00884
+PASS  Drill: barcode sheet MFG-WO-2026-00203_FG-DRL-800-B.csv is for this order  -  26 labels
+PASS  Drill: 20 unit labels (serial = barcode) In Stock in P1 Stores - VPT  -  MOT-00834 .. GBX-00748
+PASS  Drill: 6 batch labels hold enough stock  -  00000839 60, 00000840 60, 00000841 60, 00000842 60, 00000843 60, 00000844 60
+
+ALL GREEN: 88 pass, 2 warn, 0 fail  (86s)

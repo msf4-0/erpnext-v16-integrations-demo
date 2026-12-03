@@ -27,7 +27,7 @@ function App() {
             <polyline points="2 17 12 22 22 17"></polyline>
             <polyline points="2 12 12 17 22 12"></polyline>
           </svg>
-          <span>Production Scheduler</span>
+          <span>SHRDC Production Scheduler</span>
         </button>
         <button
           className={`app-nav-btn ${activeApp === 'forecast' ? 'active' : ''}`}

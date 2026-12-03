@@ -5,7 +5,11 @@ import {
 } from 'recharts';
 import './SalesForecast.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3500/api';
+// The planner is served by the SAME Express process as its API, so the correct
+// base is the RELATIVE path. An absolute http://localhost:<port> here gets baked
+// into the bundle and then calls a port nothing listens on - the standalone app's
+// 3500 in a Docker stack where the API is on 3001. See docs/MILESTONES.md §11.
+const API_URL = process.env.REACT_APP_API_URL || '/api';
 
 const TREND_CONFIG = {
   growing:  { icon: '↑', label: 'Growing',  color: '#16a34a', bg: '#dcfce7' },
@@ -158,7 +162,7 @@ export default function SalesForecast() {
               <span className="sf-badge-pill">Analytics AI</span>
             </div>
             <div className="sf-subtitle">
-              ERPNext Historical Analysis &amp; 3-Month Forward Projection
+              SHRDC · ERPNext Historical Analysis &amp; 3-Month Forward Projection
             </div>
           </div>
         </div>
@@ -194,7 +198,7 @@ export default function SalesForecast() {
       {/* ─── Error ─── */}
       {error && (
         <div className="sf-error-banner">
-          ⚠️ Failed to load forecast: {error}. Make sure the backend is running on port 3500.
+          Failed to load forecast: {error}. Check that the planner API is reachable, then reload.
         </div>
       )}
 

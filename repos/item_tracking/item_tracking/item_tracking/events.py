@@ -59,15 +59,29 @@ def validate_stock_entry_tracked_items(doc, method):
             )
 
 
+def number_batch(doc, method):
+    """A batch ERPNext would name by itself (receipt of an item with "Automatically create new batch" and no
+    batch number series) is named B-YYMM-NNN instead of a random hash: short on the label and never mistaken for a
+    unit serial. An explicit batch ID or an item series wins."""
+    if doc.batch_id or not doc.item:
+        return
+    create_new_batch, series = frappe.db.get_value("Item", doc.item, ["create_new_batch", "batch_number_series"]) or (0, None)
+    if not create_new_batch or series:
+        return
+    from item_tracking.item_tracking.doctype.tracked_item.tracked_item import next_batch_number
+    doc.batch_id = next_batch_number()
+
+
 def _auto_create_tracked_items(item_code, qty, warehouse):
     """Create one Tracked Item (QR + barcode) per physical unit received, so
     every item has its label from the moment it enters stock — no manual
     "Create Tracked Units" step."""
     try:
-        from item_tracking.item_tracking.doctype.tracked_item.tracked_item import bulk_create_tracked_items
+        from item_tracking.item_tracking.doctype.tracked_item.tracked_item import create_tracked_units
         qty = int(qty or 0)
-        if qty > 0 and item_code:
-            return bulk_create_tracked_items(item_code, qty, warehouse)
+        flags = frappe.db.get_value("Item", item_code, ["has_batch_no", "has_serial_no"], as_dict=True) if item_code else None
+        if qty > 0 and flags and not flags.has_batch_no and not flags.has_serial_no:
+            return create_tracked_units(item_code, qty, warehouse)
     except Exception:
         frappe.log_error(title="item_tracking auto-create failed", message=frappe.get_traceback())
     return []

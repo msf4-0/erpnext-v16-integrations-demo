@@ -17,6 +17,7 @@
 #   3. site exists and `bench --site <site> version` works
 #   4. `bench --site <site> list-apps` contains all 7 apps exactly once
 #   5. every app module imports in the bench venv
+#   5b. the scheduler is enabled (System Settings.enable_scheduler)
 #   6. /api/method/ping answers over HTTP through the published port
 #   7. no active app_include_js asset referenced by hooks.py is missing
 #
@@ -107,6 +108,8 @@ for a in apps:
         print('bad', a, repr(e)); bad.append(a)
 print('IMPORT_FAILURES', len(bad))
 PY
+  echo '__SCHED__'
+  bench --site $SITE execute frappe.utils.scheduler.get_scheduler_status 2>&1 || echo '__SCHED_FAILED__'
 " 2>&1)"
 
 if printf '%s' "$bench_out" | grep -q '__VERSION_FAILED__'; then
@@ -149,6 +152,27 @@ if printf '%s' "$bench_out" | grep -qE '^IMPORT_FAILURES 0$'; then
 else
     bad "one or more app modules failed to import"
     printf '%s' "$bench_out" | grep -E '^(bad|IMPORT_FAILURES)' | sed 's/^/      /'
+fi
+
+# ---- 5b. scheduler enabled -------------------------------------------------
+# `bench schedule` is started by setup.ps1 step 5b, but start_scheduler ->
+# enqueue_events_for_all_sites bails out when is_scheduler_inactive() is true,
+# and that reads System Settings.enable_scheduler. The seed dump carries 0, so
+# on a restored site the process ran and enqueued nothing at all. seed-site.sh
+# now flips it; this keeps it flipped.
+# get_scheduler_status() is used instead of is_scheduler_disabled() because
+# `bench execute` prints a return value only when it is truthy - the boolean
+# False prints NOTHING, so a disabled scheduler and a broken probe would look
+# identical. The dict is always truthy and also catches maintenance mode.
+sched_raw="$(printf '%s' "$bench_out" | sed -n '/__SCHED__/,$p' | sed '1d')"
+if printf '%s' "$sched_raw" | grep -q '__SCHED_FAILED__'; then
+    bad "could not read the scheduler state"
+    printf '%s\n' "$sched_raw" | tail -3 | sed 's/^/      /'
+elif printf '%s' "$sched_raw" | grep -q '"active"'; then
+    ok "scheduler is active (System Settings.enable_scheduler)"
+else
+    bad "scheduler is inactive - bench schedule enqueues nothing"
+    info "fix: bench --site $SITE execute frappe.utils.scheduler.enable_scheduler"
 fi
 
 # ---- 6. HTTP ping ----------------------------------------------------------

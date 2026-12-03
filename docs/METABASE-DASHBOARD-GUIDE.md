@@ -2,6 +2,10 @@
 
 Environment: **Metabase** http://localhost:3005 · **ERPNext** http://localhost:8000
 
+> The SHRDC demo dashboards (Production Overview, Shopfloor Quality (MES), Inventory & Traceability) and their
+> read-only data source are provisioned by `python metabase\provision.py` (idempotent). See `metabase/README.md`.
+> The sections below describe the older hand-built "ERPNext Monitoring" content.
+
 ---
 
 ## 0. Diagnosis — "is the ERPNext connection not successful?"
