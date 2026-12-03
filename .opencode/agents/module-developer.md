@@ -52,7 +52,7 @@ Operational facts:
   one relevant topic file under `install-log/` for historical gotchas and
   conventions. The install log documents prior work Ã¢â‚¬â€ read the relevant entries
   before re-diagnosing something already solved. Superseded one-off scripts
-  live under `sandbox/scripts/archive/` and `archive/` for reference only Ã¢â‚¬â€ do
+  live under `sandbox/scripts/_legacy/` for reference only Ã¢â‚¬â€ do
   not cite or run them. Before running any `docker compose exec ... bash -lc`
   command, read `docs/INSTALL.md#quoting-shell-commands-on-windows` for the quoting rules (this is a
   Windows PowerShell host â†’ Linux container workflow).

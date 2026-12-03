@@ -29,8 +29,7 @@ don't have to ask mid-way:
    explicit user URL, or a `repo:`/`source:` in the app's recipe, always wins
    over the registry. If the app is **not** in the registry and the user gave
    no URL, **ask** Ã¢â‚¬â€ never guess a URL or silently fall back to an org
-   (`APP_ORG` in `sandbox/config.example.env` is only an optional convenience
-   default, and still requires confirming the resolved URL with the user).
+   and always confirm the resolved URL with the user before installing.
 
 3. **Source resolution Ã¢â‚¬â€ the user's repo first, prebuilt image only as a
    last resort, and only after confirmation.**
@@ -73,7 +72,7 @@ don't have to ask mid-way:
    the target app's file, etc.) for historical gotchas. Generic helpers live
    in `sandbox/scripts/` (and `sandbox/scripts/lib/common.sh`) and
    app-specific facts in `sandbox/recipes/`. Superseded one-off scripts are
-   kept under `sandbox/scripts/archive/` and `archive/` for reference only Ã¢â‚¬â€
+   kept under `sandbox/scripts/_legacy/` for reference only Ã¢â‚¬â€
    do not cite or run them. Before running any `docker compose exec ... bash
    -lc` command, read `docs/INSTALL.md#quoting-shell-commands-on-windows` for the quoting rules (this is
    a Windows PowerShell host â†’ Linux container workflow). Keep inline
