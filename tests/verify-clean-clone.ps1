@@ -29,8 +29,14 @@ function Step([string]$m) { Write-Host "`n=== $m ===" -ForegroundColor Cyan }
 function Pass([string]$m) { Write-Host "  PASS  $m" -ForegroundColor Green }
 function Fail([string]$m) { Write-Host "  FAIL  $m" -ForegroundColor Red; $script:fail++ }
 
-function Invoke-C { param([string[]]$Args) & docker compose @Args }
-$composeArgs = @('compose', '-p', $Project, '--env-file', (Join-Path $WorkDir '.env'), '-f', (Join-Path $WorkDir 'docker-compose.yml'))
+# Both env files are required: docker-compose.yml guards ERPNEXT_BASE, MARIADB,
+# NODE_RED and METABASE with :? so a bare `docker compose` cannot even parse it.
+$composeArgs = @(
+    'compose', '-p', $Project,
+    '--env-file', (Join-Path $WorkDir '.env'),
+    '--env-file', (Join-Path $WorkDir 'versions.env'),
+    '-f', (Join-Path $WorkDir 'docker-compose.yml')
+)
 
 Step "0  fresh clone into $WorkDir"
 if (Test-Path $WorkDir) { Remove-Item $WorkDir -Recurse -Force }

@@ -17,9 +17,8 @@ script prints relative paths.
 | Windows (from repo root) | `.\setup.ps1` | **Forwarder at the repository root.** Identical to `.\setup\setup.ps1`, but the command you type never changes if this folder is reorganised again. Arguments pass straight through: `.\setup.ps1 -VerifyOnly`, `-Full`, `-Full -Wipe`. |
 | Windows | `powershell -ExecutionPolicy Bypass -File .\setup\start.ps1` | Creates `.env` if missing, pulls (or builds) the bench image, creates/starts the containers in a safe order, waits for the seed restore, waits for ERPNext, then converges. |
 | Windows (shortcut) | `.\setup\setup.cmd` | Same as running `setup.ps1` with execution-policy bypass — one-line launcher. |
-| Linux / macOS | `bash ./setup/start.sh` | Bash twin of `start.ps1`: pull → seed → start → wiring (uses `pwsh` for the wiring step when available). |
-| Linux (core only) | `bash ./setup/up-linux.sh` | Provisions the core ERPNext site with Docker Compose; no planner, Metabase, Node-RED, Shopify or ngrok. |
-| Linux (apps) | `bash ./setup/install-apps-linux.sh` | Installs the bundled custom apps into an already-provisioned site. |
+| Linux / macOS | `bash ./setup/up-linux.sh` | The whole deployment: builds the bench image, restores the demo site, installs all seven apps and starts the full stack (ERPNext, Metabase, Node-RED, planner, webhook sink). Idempotent — re-run it to converge an existing stack. |
+| Linux (apps) | `bash ./setup/install-apps-linux.sh` | Re-ensures the bundled custom apps on an already-provisioned site. Idempotent. |
 
 ## Daily / repeatable
 

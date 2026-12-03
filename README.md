@@ -192,8 +192,8 @@ Every other session:
 powershell -ExecutionPolicy Bypass -File .\setup\setup.ps1
 ```
 
-On Linux, rerun `bash ./setup/up-linux.sh` to converge (the seed exits early and
-the installer is a no-op) or `bash ./setup/start.sh` to start an existing stack.
+On Linux, rerun `bash ./setup/up-linux.sh` — it is the only launcher and it is
+idempotent (the seed exits early, the installer is a no-op).
 
 Expected end state for the full PowerShell workflow: ERPNext, Planner, and Node-RED are up, and the webhooks respond locally and through the tunnel. The Linux launcher starts the same services but does not configure Shopify or the tunnel.
 
