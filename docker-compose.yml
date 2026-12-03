@@ -158,6 +158,10 @@ services:
     ports:
       - "${ERPNEXT_PORT:-8000}:8000"
       - "9000:9000"
+    networks:
+      - default
+      - appsmith-erpnext-network
+
     volumes:
       - bench_sites:/home/frappe/frappe-bench/sites
       # P7: no application source is bind-mounted any more. All six custom apps
@@ -418,6 +422,11 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+
+networks:
+  appsmith-erpnext-network:
+    external: true
+    name: appsmith-erpnext-network
 
 volumes:
   bench_sites:
