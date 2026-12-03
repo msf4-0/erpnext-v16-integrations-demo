@@ -35,7 +35,7 @@ APPSMITH_APP = "6b052824bf901dfb3528487d"
 CONTAINERS = ["comp_demo-db-1", "comp_demo-redis-cache-1", "comp_demo-redis-queue-1", "comp_demo-bench-1",
               "comp_demo-scheduler-1", "comp_demo-metabase-1", "comp_demo-node-red-1", "comp_demo-webhook-sink-1",
               "appsmith"]
-BENCH_APPS = ["erpnext", "item_tracking", "barcode_shrdc", "metabase_integration", "my_invois", "dsh_bridge", "shopify"]
+BENCH_APPS = ["erpnext", "item_tracking", "barcode_shrdc", "metabase_integration", "my_invois", "shopify"]
 ERP = "http://localhost:8000"
 SCHED = "http://localhost:3001"
 HELPER = "http://localhost:4010"

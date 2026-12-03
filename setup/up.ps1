@@ -724,6 +724,22 @@ if (-not $SkipInstall) {
     } else {
         Write-Info 'go-kart demo data seeded (GO-KART BOM: frame, wheels, steering wheel, seat)'
     }
+
+    # 8b-3. MES demo data: Voltra P1 items, BOMs, workstations, demo work orders
+    # and job cards, plus the go-kart cell, routed BOM, stock and an open go-kart
+    # order. Needs the GO-KART items from 8b-2. Idempotent.
+    Write-Step '8b-3/11 MES demo data (items, BOMs, workstations, work orders, job cards)'
+    $mesDir = Join-Path $DemoDir 'erpnext-copilot\mes'
+    Invoke-BenchRoot 'rm -rf /tmp/mes-seed && mkdir -p /tmp/mes-seed/setup /tmp/mes-seed/sites' | Out-Null
+    foreach ($f in @('seed_mes.py', 'products.yaml', 'setup\gokart_setup.py', 'sites\p1-shah-alam.yaml')) {
+        Invoke-Compose @('cp', (Join-Path $mesDir $f), "bench:/tmp/mes-seed/$($f -replace '\\', '/')") | Out-Null
+    }
+    Invoke-BenchRoot 'chown -R frappe:frappe /tmp/mes-seed' | Out-Null
+    if ((Invoke-Bench 'SITE_NAME=frontend bash /tmp/scripts/seed-mes-demo.sh /tmp/mes-seed') -ne 0) {
+        Add-Failure 'seed-mes' 'MES demo data seeding failed - the MES pages and go-kart job cards will be missing'
+    } else {
+        Write-Info 'MES demo data seeded (P1 items, BOMs, workstations, work orders, job cards, go-kart cell)'
+    }
 }
 
 # ---------------------------------------------------------------------------

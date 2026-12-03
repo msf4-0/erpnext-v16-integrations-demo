@@ -170,6 +170,23 @@ def ensure_item(code, name, selling, buying, serial, description) -> None:
             note("created", f"Item Price {code} @ {price_list} = {rate}")
 
 
+# ERPNext v16.61+ refuses to turn on has_serial_no / has_batch_no while
+# Stock Settings "Activate Serial / Batch No for Item" is off ("Serial / Batch
+# No Not Activated"), and it is off on a fresh site. Every go-kart part is
+# serial-tracked, so without this the items fail and the kart BOM is never made.
+# Older versions have no such field, so only set it where it exists.
+try:
+    if frappe.get_meta("Stock Settings").has_field("enable_serial_and_batch_no_for_item"):
+        if not frappe.db.get_single_value("Stock Settings", "enable_serial_and_batch_no_for_item"):
+            frappe.db.set_single_value("Stock Settings", "enable_serial_and_batch_no_for_item", 1)
+            frappe.db.commit()
+            note("updated", "Stock Settings: Activate Serial / Batch No for Item -> on")
+        else:
+            note("skipped", "Stock Settings: serial / batch numbers already activated")
+except Exception as exc:  # noqa: BLE001
+    note("errors", f"Stock Settings serial switch: {type(exc).__name__}: {exc}")
+    frappe.db.rollback()
+
 for row in ITEMS:
     try:
         ensure_item(*row)

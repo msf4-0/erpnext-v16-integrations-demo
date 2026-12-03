@@ -1206,6 +1206,29 @@ if (Test-Path $gokartScript) {
     Write-Fail "go-kart seeder missing: $gokartScript"
 }
 
+# 9c. MES demo data: Voltra P1 items, BOMs, workstations, demo work orders and
+# job cards, plus the go-kart cell, routed BOM, stock and an open go-kart order.
+# Runs after 9b because the go-kart cell needs the GO-KART items. Idempotent.
+Write-Step '9c/10  MES demo data (items, BOMs, workstations, work orders, job cards)'
+$mesDir = Join-Path $DemoDir 'erpnext-copilot\mes'
+$mesScript = Join-Path $SandboxDir 'scripts\seed-mes-demo.sh'
+if ((Test-Path $mesScript) -and (Test-Path $mesDir)) {
+    Invoke-BenchRoot 'rm -rf /tmp/mes-seed && mkdir -p /tmp/mes-seed/setup /tmp/mes-seed/sites /tmp/scripts' | Out-Null
+    foreach ($f in @('seed_mes.py', 'products.yaml', 'setup\gokart_setup.py', 'sites\p1-shah-alam.yaml')) {
+        Invoke-Docker -Arguments @('cp', (Join-Path $mesDir $f), "${BenchName}:/tmp/mes-seed/$($f -replace '\\', '/')") -Capture | Out-Null
+    }
+    Invoke-Docker -Arguments @('cp', $mesScript, "${BenchName}:/tmp/scripts/seed-mes-demo.sh") -Capture | Out-Null
+    Invoke-BenchRoot 'chown -R frappe:frappe /tmp/mes-seed /tmp/scripts/seed-mes-demo.sh' | Out-Null
+    $mesTxt = ((Invoke-Bench "SITE_NAME=$siteName bash /tmp/scripts/seed-mes-demo.sh /tmp/mes-seed" -Capture).Output | Out-String)
+    if ($mesTxt -match 'MES demo seed: OK') {
+        Write-Ok (($mesTxt -split "`n" | Where-Object { $_ -match '^seed-mes: items' } | Select-Object -Last 1).Trim())
+    } else {
+        Write-Fail "MES demo seeding failed: $($mesTxt.Trim())"
+    }
+} else {
+    Write-Fail "MES seeder missing: $mesScript or $mesDir"
+}
+
 # ---------------------------------------------------------------------------
 # 10. verify
 # ---------------------------------------------------------------------------
