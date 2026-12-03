@@ -1,11 +1,20 @@
 param(
-  [string]$SourceEnv = "F:\ERPNEXT\erpnextcomp_demo\.env",
+  [string]$SourceEnv = "",
   [switch]$Force
 )
 
 $ErrorActionPreference = "Stop"
 $AppRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $TargetEnv = Join-Path $AppRoot ".env"
+
+# Default to the comp_demo repo-root .env, which is where setup.ps1 mints
+# ERPNEXT_API_TOKEN. This file used to carry a hard-coded absolute path on the
+# author's Windows machine, which broke the repository-hygiene CI job and meant
+# a fresh clone could not run it without editing the script first.
+if (-not $SourceEnv) {
+  $repoEnv = Join-Path (Split-Path -Parent $AppRoot) ".env"
+  if (Test-Path $repoEnv) { $SourceEnv = $repoEnv }
+}
 
 Write-Host "ERPNext Copilot - environment setup"
 Write-Host "Reading ERPNext connection details from: $SourceEnv"
