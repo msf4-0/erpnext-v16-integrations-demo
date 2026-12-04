@@ -1,7 +1,7 @@
 # Assessment — E-Invoicing + Barcode/QR Item Tracking
 
 > Authoritative configured stack architecture, ports, image pins, and database
-> durability: [`ARCHITECTURE.md`](ARCHITECTURE.md). Version values below are
+> durability: [`ARCHITECTURE.md`](../ARCHITECTURE.md). Version values below are
 > observations from the dated live-environment assessment.
 
 > Investigation date: 2026-11-04. Project: this repository on a Windows host (Docker

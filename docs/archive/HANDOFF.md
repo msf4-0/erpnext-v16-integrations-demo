@@ -1,7 +1,7 @@
 # Handoff — remaining work (next workspace)
 
 > Authoritative stack architecture, ports, versions, and database durability:
-> [`ARCHITECTURE.md`](ARCHITECTURE.md).
+> [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 > **Status note (2026-11-16):** this file is a historical handoff, not current
 > state. `my_invois` (section 2) is **not** in this repository and **not**
 > installed on the demo site — there is no `repos/my_invois` and the seed dump

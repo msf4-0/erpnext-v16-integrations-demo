@@ -138,9 +138,9 @@ points at `../../APP-SOURCES.md`, **which does not exist**.
 
 | Issue | Evidence |
 |---|---|
-| DB durability | `docker-compose.yml` and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) establish the `db_data` named volume; conflicting ephemeral-database claims have been corrected |
+| DB durability | `docker-compose.yml` and [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) establish the `db_data` named volume; conflicting ephemeral-database claims have been corrected |
 | Project path | Older docs and agent permissions contained machine-specific Windows paths; current commands resolve from the repository root |
-| Version pins | [`versions.env`](versions.env) is authoritative for ERPNext, MariaDB, Redis, Node-RED, and Metabase image tags; documentation points to it |
+| Version pins | [`versions.env`](../../versions.env) is authoritative for ERPNext, MariaDB, Redis, Node-RED, and Metabase image tags; documentation points to it |
 | `.env.example` ↔ compose | `.env.example` now documents the Metabase settings and no longer contains obsolete `DB_TMPFS_SIZE` |
 | Demo secrets | `.env.example` retains development-only defaults; the host validator and bench startup guard refuse production startup while demo/default or placeholder credentials remain |
 | No healthchecks | zero `healthcheck:` keys in the compose file; `depends_on` is start-order only, so `bench` races `db` and `redis` |

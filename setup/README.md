@@ -18,6 +18,7 @@ script prints relative paths.
 | Windows | `powershell -ExecutionPolicy Bypass -File .\setup\start.ps1` | Creates `.env` if missing, pulls (or builds) the bench image, creates/starts the containers in a safe order, waits for the seed restore, waits for ERPNext, then converges. |
 | Windows (shortcut) | `.\setup\setup.cmd` | Same as running `setup.ps1` with execution-policy bypass — one-line launcher. |
 | Linux / macOS | `bash ./setup/up-linux.sh` | The whole deployment: builds the bench image, restores the demo site, installs all seven apps and starts the full stack (ERPNext, Metabase, Node-RED, planner, webhook sink). Idempotent — re-run it to converge an existing stack. |
+| Linux / macOS | `bash ./setup/setup-linux.sh` | Converges an existing stack and verifies ERPNext, apps, scheduler, Node-RED, Shopify, ngrok and webhooks. Use `--verify-only` for a read-only health report. |
 | Linux (apps) | `bash ./setup/install-apps-linux.sh` | Re-ensures the bundled custom apps on an already-provisioned site. Idempotent. |
 
 ## Daily / repeatable
@@ -26,6 +27,8 @@ script prints relative paths.
 | --- | --- |
 | `setup.ps1` | **The converge step.** Makes an existing or half-broken stack match `.env`, then verifies it. Idempotent — run it every session. Mints ERPNext tokens, rotates stale secrets, rebuilds the Node-RED flow, re-points webhooks. |
 | `setup.ps1 -VerifyOnly` | Read-only health report (no changes). ~30 s. |
+| `setup/setup-linux.sh` | Linux equivalent of the converge step. Validates the stack, repairs existing services and data, rebuilds Node-RED when needed, and verifies the integrations. |
+| `setup/setup-linux.sh --verify-only` | Read-only Linux health report (no changes). ~30 s. |
 | `verify-all.ps1` | The 41-check end-to-end suite (M1–M10: stack, tunnel, Shopify, planner, barcode, e-invoicing). |
 | `scheduler-up.ps1` | Planner-only bring-up: builds the `scheduler` service, mints the planner token, seeds manufacturing data, verifies the round-trip. |
 | `metabase-seed.ps1` | One-time, idempotent Metabase setup: admin account + ERPNext DB data source. |

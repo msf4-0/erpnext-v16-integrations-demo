@@ -4,7 +4,6 @@
 > [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 > Built from the DeepSeek Harness session of 28 Oct 2026. Run commands from the repository root.
-> The original Word document is committed alongside this file as [`SETUP-GUIDE.docx`](SETUP-GUIDE.docx).
 
 ## 1. What this stack is
 

@@ -4,7 +4,7 @@ description: Runs the disposable ERPNext v16 comp_demo Docker stack (default bui
 ---
 
 > Authoritative stack architecture, ports, versions, and database durability:
-> [`../../docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md).
+> [`../../../docs/ARCHITECTURE.md`](../../../docs/ARCHITECTURE.md).
 
 # erpnext-test-sandbox skill Ã¢â‚¬â€ bench-provision runbook (v16, TEST ONLY)
 
