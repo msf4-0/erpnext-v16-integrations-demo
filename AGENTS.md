@@ -23,14 +23,19 @@ On Linux, use the native Bash core-site launcher (no PowerShell required):
 ```bash
 cp .env.example .env   # if missing; set passwords before sharing the site
 bash ./setup/up-linux.sh            # build image, restore demo site, install 7 apps, start the stack
+bash ./setup/setup-linux.sh         # converge + verify the running stack (use on subsequent sessions)
+bash ./setup/setup-linux.sh --verify-only  # read-only health report
 bash ./setup/install-apps-linux.sh  # re-ensure the apps on an existing site (idempotent)
 ```
 
 `up-linux.sh` is the whole deployment: it builds the image, restores the demo
 site with demo data, installs all seven apps and starts the full stack (Metabase,
-Node-RED, planner, webhook sink). `install-apps-linux.sh` only re-ensures the
-apps on an existing site. Neither configures Shopify credentials, ngrok or the
-webhooks.
+Node-RED, planner, webhook sink). `setup-linux.sh` is the Linux equivalent of
+`setup.ps1`: it converges an existing stack, refreshes tokens as needed, rebuilds
+the Node-RED flow, wires an available ngrok tunnel, seeds the demo data and
+verifies the services. Use `--full` to delegate a rebuild to `up-linux.sh`;
+`--full --wipe` deletes named volumes and requires an explicit confirmation.
+`install-apps-linux.sh` only re-ensures the apps on an existing site.
 
 Full build ≈ 25–35 min. Status/down/logs (also usable directly):
 
@@ -78,5 +83,5 @@ Skills live in `.opencode/skills/` (interview, doctype-builder, production-workf
 - **Frappe Flow needs its daemon.** `docker exec comp_demo-bench-1 bash -lc 'cd /home/frappe/frappe-bench && bench flow-server status'` must say `running`; if it says `not running`, read `logs/flow-server-boot.log` and `logs/flow-server.log`. The bench `command:` starts it on every boot, and the image must bake `procps` because the daemon lifecycle shells out to `ps`. Manual recovery: `... bench flow-server setup`.
 - Verification is **REST-based** (`/api/resource/...`), not UI-based. Never treat a returned UI action as proof of change.
 - Never run destructive flows (`down -v`, cancel/delete/submit financial docs) without explicit confirmation.
-- `pwsh` is needed for the full PowerShell integration workflow on Linux; the
-  native core-site launcher `up-linux.sh` does not need it.
+- The native Linux workflows (`up-linux.sh`, `setup-linux.sh`, and
+  `install-apps-linux.sh`) use Bash and do not require `pwsh`.

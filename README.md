@@ -192,10 +192,25 @@ Every other session:
 powershell -ExecutionPolicy Bypass -File .\setup\setup.ps1
 ```
 
-On Linux, rerun `bash ./setup/up-linux.sh` — it is the only launcher and it is
-idempotent (the seed exits early, the installer is a no-op).
+On Linux, rerun `bash ./setup/up-linux.sh` for the full deployment; it is
+idempotent (the seed exits early, the installer is a no-op). For the
+PowerShell workflow's token, Node-RED, ngrok, webhook and verification
+convergence on Linux, run:
 
-Expected end state for the full PowerShell workflow: ERPNext, Planner, and Node-RED are up, and the webhooks respond locally and through the tunnel. The Linux launcher starts the same services but does not configure Shopify or the tunnel.
+```bash
+bash ./setup/setup-linux.sh
+# Read-only health report:
+bash ./setup/setup-linux.sh --verify-only
+```
+
+The Bash script accepts `--full`, `--wipe`, `--skip-shopify`, `--force-flow`,
+`--planner`, `--non-interactive` and `--skip-tunnel`; see `--help` for details.
+`--full --wipe` deletes named volumes and requires an explicit confirmation.
+
+Expected end state for the converge workflow: ERPNext, Planner, and Node-RED
+are up, and the webhooks respond locally and through the tunnel when ngrok is
+available. `up-linux.sh` builds and starts the stack but does not configure
+Shopify or the tunnel.
 
 ## 6b. Your data: what survives what
 
@@ -379,9 +394,13 @@ before any shared use.
 | `setup/backup` | Snapshot the site to `backups/<timestamp>/` on the host. `-RefreshSeed` also updates the tracked dump. | ~15 s |
 | `setup/restore` | Restore a `backups/<timestamp>/` snapshot (takes a safety backup first). | ~1 min |
 | `setup/setup` | Every normal session. Converges the existing stack to match `.env` and verifies it. Safe to repeat. | 2–4 min |
+| `bash ./setup/setup-linux.sh` | Linux equivalent of the normal converge command. | 2–4 min |
 | `.\setup\setup.ps1 -VerifyOnly` | Read-only health report. | ~30 s |
+| `bash ./setup/setup-linux.sh --verify-only` | Read-only Linux health report. | ~30 s |
 | `setup/setup -Full` | Runs `setup/up` first, then converges. | 25–35 min |
+| `bash ./setup/setup-linux.sh --full` | Runs `up-linux.sh` first, then converges. | 25–40 min |
 | `setup/setup -Full -Wipe` | Destructive: deletes volumes for a clean slate. | 25–35 min |
+| `bash ./setup/setup-linux.sh --full --wipe` | Destructive: deletes volumes after confirmation (`--yes` for automation). | 25–40 min |
 | `setup/setup -SkipShopify` / `-ForceFlow` | Skip minting a Shopify token / force a Node-RED flow rebuild. | – |
 | `setup/setup -Planner` | After a clean converge, launch the `erpnext-planner` opencode agent to design custom doctypes. | interactive |
 

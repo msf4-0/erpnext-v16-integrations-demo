@@ -105,6 +105,21 @@ That is the whole deployment. In order, it:
    both `list-apps` and module import;
 6. waits for `/api/method/ping` and prints the installed app list.
 
+For later sessions, use the Bash converge script rather than rebuilding the
+stack:
+
+```bash
+bash ./setup/setup-linux.sh
+```
+
+It is the Linux equivalent of `setup/setup.ps1`: it starts or repairs the
+existing services, ensures the apps and demo data are present, validates or
+rotates the ERPNext and Shopify tokens, rebuilds the Node-RED flow when needed,
+and configures available ngrok webhooks. Use
+`bash ./setup/setup-linux.sh --verify-only` for a read-only health report.
+`--full` delegates to `up-linux.sh`; `--full --wipe` removes named volumes,
+including the database, and requires typing `wipe` (or passing `--yes`).
+
 Expected app list (order of installation):
 
 ```
