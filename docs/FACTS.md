@@ -43,7 +43,7 @@ the two. Regenerate with the commands in the last section.
 - Site name: **`frontend`**; admin user `Administrator`; password comes from `ERPNEXT_ADMIN_PASSWORD`
   in `.env` (not reproduced here).
 - Health probe: `GET http://localhost:8000/api/method/ping` → `{"message":"pong"}`.
-- Metabase embed route: **`/metabase`** (`repos/metabase_integration/metabase_integration/www/metabase.py`).
+- Metabase embed route: **`/metabase`** (`apps/metabase-integration/metabase_integration/www/metabase.py`).
 
 ## Installed apps — 8
 
@@ -51,22 +51,22 @@ the two. Regenerate with the commands in the last section.
 |---|---|---|
 | frappe | 16.61.0 pinned (last measured 16.35.0 pre-upgrade) | image |
 | erpnext | 16.61.0 pinned (last measured 16.35.0 pre-upgrade) | image |
-| barcode_shrdc | 0.0.2 | bind mount (`repos/barcode-shrdc-v16-fixed`) |
-| shopify | 0.0.1 | image (`bake/bench.Dockerfile`) |
-|  | 16.3.0 | image (`bake/bench.Dockerfile`) |
+| barcode_shrdc | 0.0.2 | bind mount (`apps/barcode`) |
+| shopify | 0.0.1 | image (`infra/docker/bench.Dockerfile`) |
+|  | 16.3.0 | image (`infra/docker/bench.Dockerfile`) |
 | item_tracking | 0.0.2 | bind mount |
 | metabase_integration | 0.0.1 | bind mount |
 | **my_invois** | **0.0.1** | **bind mount, and installed** |
 
-`repos/my_invois` exists, is mounted at `apps/my_invois`, and `bench list-apps` reports it
+`apps/my-invois` exists, is mounted at `apps/my_invois`, and `bench list-apps` reports it
 installed. Its fixtures were never synced — that is a data-completeness gap, not an absence of the
 app.
 
 ## Bench container mounts
 
 `bench_sites` volume → `/home/frappe/frappe-bench/sites`; `logs`; and four app bind mounts:
-`repos/barcode-shrdc-v16-fixed`, `repos/item_tracking`, `repos/metabase_integration`,
-`repos/my_invois`. So `apps/` **is** partly a bind mount.
+`apps/barcode`, `apps/item-tracking`, `apps/metabase-integration`,
+`apps/my-invois`. So `apps/` **is** partly a bind mount.
 
 ## Persistence
 
@@ -79,8 +79,8 @@ app.
 
 | Platform | First command | Notes |
 |---|---|---|
-| Windows | `powershell -ExecutionPolicy Bypass -File .\setup\up.ps1` | `setup/start` wraps pull → seed → start → wire; `setup/setup` is convergence/verification (`-VerifyOnly`) |
-| Linux | `bash ./setup/up-linux.sh` | one command: builds the image, seeds, installs 7 apps, starts the stack; uses `compose create` + `docker start` (never `up -d`) |
+| Windows | `powershell -ExecutionPolicy Bypass -File .\infra\scripts\windows\up.ps1` | `setup/start` wraps pull → seed → start → wire; `setup/setup` is convergence/verification (`-VerifyOnly`) |
+| Linux | `bash ./infra/scripts/linux/up-linux.sh` | one command: builds the image, seeds, installs 7 apps, starts the stack; uses `compose create` + `docker start` (never `up -d`) |
 | Either | — | There is no `sandbox/up.ps1` any more; it was deleted 2026-11-17 |
 
 ## Regenerate the measurements
@@ -95,7 +95,7 @@ grep -E '^(ERPNEXT_PORT|SCHEDULER_PORT|NODE_RED_PORT|METABASE_PORT|WEBHOOK_SINK_
 ## Upstream sources
 
 Verified upstreams for the apps that have one. `item_tracking`, `metabase_integration`,
-`my_invois` and `scheduler/` are first-party (no upstream).
+`my_invois` and `apps/planner/` are first-party (no upstream).
 
 | App | Verified upstream URL |
 |---|---|

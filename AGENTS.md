@@ -12,20 +12,20 @@ Node-RED, plus the **erpnext-planner** and module-* agents used to build it.
 
 ```powershell
 copy .env.example .env                        # if .env is missing (holds secrets — do not commit)
-powershell -File .\setup\up.ps1  # full build: stack + provision v16 + install apps + seed + verify
-powershell -File .\setup\up.ps1 -SkipProvision   # reuse an existing site (skip the long v16 provision)
-powershell -File .\setup\up.ps1 -SkipInstall     # reuse installed apps
-powershell -File .\setup\up.ps1 -SkipScheduler   # skip the planner image build (~6 min)
+powershell -File .\infra\scripts\windows\up.ps1  # full build: stack + provision v16 + install apps + seed + verify
+powershell -File .\infra\scripts\windows\up.ps1 -SkipProvision   # reuse an existing site (skip the long v16 provision)
+powershell -File .\infra\scripts\windows\up.ps1 -SkipInstall     # reuse installed apps
+powershell -File .\infra\scripts\windows\up.ps1 -SkipScheduler   # skip the planner image build (~6 min)
 ```
 
 On Linux, use the native Bash core-site launcher (no PowerShell required):
 
 ```bash
 cp .env.example .env   # if missing; set passwords before sharing the site
-bash ./setup/up-linux.sh            # build image, restore demo site, install 7 apps, start the stack
-bash ./setup/setup-linux.sh         # converge + verify the running stack (use on subsequent sessions)
-bash ./setup/setup-linux.sh --verify-only  # read-only health report
-bash ./setup/install-apps-linux.sh  # re-ensure the apps on an existing site (idempotent)
+bash ./infra/scripts/linux/up-linux.sh            # build image, restore demo site, install 7 apps, start the stack
+bash ./infra/scripts/linux/setup-linux.sh         # converge + verify the running stack (use on subsequent sessions)
+bash ./infra/scripts/linux/setup-linux.sh --verify-only  # read-only health report
+bash ./infra/scripts/linux/install-apps-linux.sh  # re-ensure the apps on an existing site (idempotent)
 ```
 
 `up-linux.sh` is the whole deployment: it builds the image, restores the demo
@@ -53,12 +53,12 @@ docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-co
 | Manufacturing Analytics (inside ERPNext) | http://localhost:8000/metabase | Frappe page embedding the Metabase dashboard |
 | Metabase | http://localhost:3005 | `admin@demo.local` / `DemoPass2026!` |
 | Production planner | http://localhost:3001 | drag-and-drop scheduling; user `planner@fix.local` |
-| Node-RED (Shopify bridge) | http://localhost:1880 | flow: `../ERPNEXT-FIX/sandbox/node-red/flows.json` |
+| Node-RED (Shopify bridge) | http://localhost:1880 | flow: `integrations/node-red/flows.json` |
 | ngrok API | http://localhost:4040 | host ngrok binary (no container) |
 
 ## Features in the build
 
-- **Barcode / QR item tracking** — `barcode_shrdc` (v16-fixed, source in `repos/barcode-shrdc-v16-fixed`), `Barcode Printing` doctype; server-side rasterisation deps pre-installed.
+- **Barcode / QR item tracking** — `barcode_shrdc` (v16-fixed, source in `apps/barcode`), `Barcode Printing` doctype; server-side rasterisation deps pre-installed.
 - **E-invoicing** — `` (alyf-de, version-16 branch).
 - **Drag-and-drop production planning** — the `scheduler` service + `seed_planner_demo.py` demo data (Work Orders ↔ Job Cards).
 - **Shopify ↔ ERPNext** — `shopify` app + Node-RED flow + ngrok webhooks; store `SHOPIFY_STORE` in `.env`.
@@ -70,7 +70,7 @@ docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-co
 | --- | --- | --- |
 | `erpnext-planner` | primary | Question-first ERPNext consultant: runs the 10-phase interview (`.opencode/agents/references/question-bank.md`), then Spec + Impact Matrix, waits for "approved" before coding. |
 | `erpnext-test-runner` | subagent | Builds/rebuilds/tears down the comp_demo stack for testing a change. |
-| `module-developer` | primary | Authors new doctypes/features into an app repo under `repos/`, verified on comp_demo. |
+| `module-developer` | primary | Authors new doctypes/features into an app repo under `apps/`, verified on comp_demo. |
 | `module-installer` | primary | Provisions the comp_demo sandbox and installs named custom apps. |
 | `module-fixer` | primary | Fixes already-installed modules in the running comp_demo bench. |
 

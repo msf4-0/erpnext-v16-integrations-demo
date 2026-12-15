@@ -28,7 +28,7 @@ for the next phase with the same instructions.
   brief names). Branch `main`, no local `demo` branch. Uncommitted user work in `.env.example`, `docker-compose.yml`,
   `repos/barcode-shrdc-v16-fixed/.../barcode_printing.py`, `repos/item_tracking/*` (hooks, tracked_item, events),
   `sandbox/node-red/*`, `scheduler/PROJECT_CONTEXT.md`, `scheduler/frontend/src/components/SalesForecast.jsx`,
-  `setup/setup.ps1`, `setup/start.ps1`, untracked `sandbox/scripts/fix-app-workspaces.py`. Do not discard.
+  `setup.ps1.ps1`, `infra/scripts/windows/start.ps1.ps1`, untracked `sandbox/scripts/fix-app-workspaces.py`. Do not discard.
 - OPEN DECISION for phase 7 (ask the user): the brief says push `demo` to msf4-0, but the MES/Lowdefy work lives in the
   muhddan0-wq repo. Options: push each repo's own `demo` branch, or bring `mes/` into the msf4-0 repo.
 
@@ -46,7 +46,7 @@ for the next phase with the same instructions.
   - Recreating bench from the repo compose today would drop item_tracking/metabase_integration/my_invois mounts.
   - Appsmith app state lives only in the `appsmith-stacks` volume; no export in a repo.
 - PLN references: bench repo `sandbox/scripts/seed-demo-masters.py`, `seed_planner_demo.py`, `verify-milestones.py`,
-  `repos/barcode-shrdc-v16-fixed/barcode_shrdc/demo.py`, `setup/up.ps1`, docs. Copilot repo: only generated label HTML.
+  `repos/barcode-shrdc-v16-fixed/barcode_shrdc/demo.py`, `up.ps1.ps1`, docs. Copilot repo: only generated label HTML.
 - "Voltra" appears in 19 files of the copilot repo. MES brand already shows SHRDC via `brand:` in the site yaml; ERPNext
   company for MES data is still "Voltra Power Tools Sdn Bhd" (VPT). Memory rule: never change ERPNext default/session company
   away from SHRDC.

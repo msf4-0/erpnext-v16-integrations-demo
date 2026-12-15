@@ -8,7 +8,7 @@
           "docker compose -p comp_demo*": "allow",
           "docker ps*": "allow",
           "powershell -File *up.ps1*": "allow",
-          "bash *tools/up*": "allow"
+          "bash *infra/scripts/linux/*": "allow"
         }
       }
     },
@@ -20,7 +20,7 @@
           "docker start*": "allow",
           "docker ps*": "allow",
           "powershell -File *up.ps1*": "allow",
-          "bash *tools/up*": "allow"
+          "bash *infra/scripts/linux/*": "allow"
         }
       }
     },

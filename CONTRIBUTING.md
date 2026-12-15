@@ -8,10 +8,10 @@ that true in every change.
 
 ```powershell
 # 1. From a clean clone, the demo must come up
-powershell -ExecutionPolicy Bypass -File .\setup\start.ps1 -NoWiring
+powershell -ExecutionPolicy Bypass -File .\infra\scripts\windows\start.ps1 -NoWiring
 
 # 2. Health must be clean for the features you touched
-powershell -ExecutionPolicy Bypass -File .\setup\setup.ps1 -VerifyOnly
+powershell -ExecutionPolicy Bypass -File .\infra\scripts\windows\setup.ps1 -VerifyOnly
 
 # 3. The working tree must be clean (CI fails on a dirty checkout)
 git status --short
@@ -21,7 +21,7 @@ git status --short
 
 | Job | What it enforces |
 |---|---|
-| `repository-hygiene` | clean checkout, every app under `repos/` has a non-empty `hooks.py`, no `F:\` / `C:\Users` paths in scripts, no retired `sandbox/up.ps1` |
+| `repository-hygiene` | clean checkout, every app under `apps/` has a non-empty `hooks.py`, no `F:\` / `C:\Users` paths in scripts, no retired pre-restructure top-level directories (`sandbox/`, `setup/`, `bake/`, `repos/`, ...) |
 | `validate` | `docker compose config`, every `*.ps1` parses, shellcheck (errors only), Python compiles, barcode templates are non-empty |
 | `build-bench-image` | the bench image builds; on `main` it is pushed to GHCR |
 | `smoke` | the pushed image imports `frappe, erpnext, barcode_shrdc, shopify, eu_einvoice, reportlab, qrcode, PIL, drafthorse, saxonche` |
@@ -51,7 +51,7 @@ never contacts LHDN and never reports success.
    as an example.
 3. **No secrets in the tree.** `.env` is git-ignored; only `.env.example` with
    `__FILL_ME__` placeholders is committed.
-4. **A new feature is not done until `.\setup\setup.ps1 -VerifyOnly` reports it**, or
+4. **A new feature is not done until `.\infra\scripts\windows\setup.ps1 -VerifyOnly` reports it**, or
    the README capability table says it needs credentials.
 5. **Keep the slow path explicit.** Anything that can take minutes (images,
    seeds, builds) must print what it is doing and why.
@@ -71,14 +71,14 @@ Types in use: `feat`, `fix`, `docs`, `ci`, `chore`. Scope examples: `dist`,
 
 | Path | Purpose |
 |---|---|
-| `setup/start` / `setup/start` | newcomer entry point (pull → seed → start → wire) |
-| `setup/setup` | convergence + verification (10 steps, idempotent) |
-| `setup/up` | rebuild path, calls `setup/pull-bench` before `compose create` |
+| `infra/scripts/windows/start.ps1` | newcomer entry point (pull → seed → start → wire) |
+| `infra/scripts/windows/setup.ps1` (root `setup.ps1` forwarder) | convergence + verification (10 steps, idempotent) |
+| `infra/scripts/windows/up.ps1` (root `up.ps1` forwarder) | rebuild path, calls `pull-bench` before `compose create` |
 | `docker-compose.yml` | the whole stack; `name: comp_demo` |
-| `bake/bench.Dockerfile` | the 3 GB bench image |
-| `repos/<app>` | app sources baked into (or installed from) the image |
-| `seed/` | demo database dump and the one-shot seeder |
-| `docs/DISTRIBUTION.md` | release criteria for shipping the demo |
+| `infra/docker/bench.Dockerfile` | the 3 GB bench image |
+| `apps/<app>` | app sources baked into (or installed from) the image |
+| `data/seeds/` | demo database dump and the one-shot seeder |
+| `docs/guides/DISTRIBUTION.md` | release criteria for shipping the demo |
 | `docs/archive/HANDOFF.md` | what was left unfinished and why |
 
 ## Reporting

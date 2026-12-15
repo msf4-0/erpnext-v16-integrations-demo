@@ -1,7 +1,7 @@
 name: publish-image
 
 # Builds the bench image once and publishes it to GHCR, so a colleague's
-# `docker compose up` pulls layers instead of running bake/bench.Dockerfile.
+# `docker compose up` pulls layers instead of running infra/docker/bench.Dockerfile.
 #
 # Publish a new version:
 #   git tag v16.3 && git push origin v16.3
@@ -13,7 +13,7 @@ name: publish-image
 #   ghcr.io/msf4-0/comp-demo-bench:<short-sha>  (per commit)
 #
 # Platforms: linux/amd64 by default. Select "linux/amd64,linux/arm64" to publish
-# a multi-arch manifest (experimental - see docs/DISTRIBUTION.md#image-policy).
+# a multi-arch manifest (experimental - see docs/guides/DISTRIBUTION.md#image-policy).
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Load version pins
-        # bake/bench.Dockerfile declares `ARG ERPNEXT_BASE` / `FROM ${ERPNEXT_BASE}`.
+        # infra/docker/bench.Dockerfile declares `ARG ERPNEXT_BASE` / `FROM ${ERPNEXT_BASE}`.
         # Without a build-arg this step used to die with "base name (${ERPNEXT_BASE})
         # should not be blank", so :v16 could never be republished after a base bump.
         # ci.yml reads the same pins, and versions.env is the single source of truth.
@@ -72,7 +72,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: bake/bench.Dockerfile
+          file: infra/docker/bench.Dockerfile
           platforms: ${{ inputs.platforms || 'linux/amd64' }}
           push: true
           build-args: |
@@ -123,12 +123,12 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Measure the compressed image size
-        # Budget is documented in docs/DISTRIBUTION.md#image-policy. This is a warning, not a
+        # Budget is documented in docs/guides/DISTRIBUTION.md#image-policy. This is a warning, not a
         # gate, until a baseline has been reviewed on a few releases.
         continue-on-error: true
         run: |
-          chmod +x scripts/image-size.sh
-          ./scripts/image-size.sh "${{ env.IMAGE }}:${{ github.ref_name }}" 3000000000
+          chmod +x infra/scripts/image-size.sh
+          ./infra/scripts/image-size.sh "${{ env.IMAGE }}:${{ github.ref_name }}" 3000000000
 
       - name: Verify the package is pullable without a token
         # Public packages are pullable anonymously. This turns the one-time

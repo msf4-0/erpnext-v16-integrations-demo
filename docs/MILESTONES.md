@@ -17,14 +17,14 @@ Everything needed to rebuild and verify the demo lives **inside `F:\ERPNEXT\erpn
 | `setup/verify-all` | the 41-check end-to-end test (`verify-all-final.log` is the last run) |
 | `setup/refresh-shopify-token` | re-mints the 24 h Shopify token and rebuilds the Node-RED flow |
 | `setup/scheduler-up` | planner-only bring-up (token, seed, desk shortcut, verify) |
-| `sandbox/scripts/` | provisioning, install, seeders, probes and the verification suite staged into the container |
-| `sandbox/recipes/` | per-app install recipes (`barcode_shrdc`, `shopify`, `eu_einvoice`) |
-| `sandbox/node-red/` | flow builder, built `flows.json`, vendored `source-flow.json` export |
+| `ops/scripts/` | provisioning, install, seeders, probes and the verification suite staged into the container |
+| `ops/recipes/` | per-app install recipes (`barcode_shrdc`, `shopify`, `eu_einvoice`) |
+| `integrations/node-red/` | flow builder, built `flows.json`, vendored `source-flow.json` export |
 | `.env` | planner API key/secret + Shopify token shared with the planner script |
-| `repos/barcode-shrdc-v16-fixed` | `barcode_shrdc` app source (durable fork with the v16 fixes) |
-| `repos/shopify-shrdc-v16-fixed` | `shopify` app source (incl. `shopify/auth.py` token minting) |
-| `repos/eu_einvoice` | `eu_einvoice` app source (was still only in ERPNEXT-FIX) |
-| `scheduler/` | the production planner: `server.js`, `frontend/` + prebuilt `frontend/build`, `runtime-deps/node_modules`, `ui-tests/` |
+| `apps/barcode` | `barcode_shrdc` app source (durable fork with the v16 fixes) |
+| `apps/shopify` | `shopify` app source (incl. `shopify/auth.py` token minting) |
+| `apps/eu-einvoice` | `eu_einvoice` app source (was still only in ERPNEXT-FIX) |
+| `apps/planner/` | the production planner: `server.js`, `frontend/` + prebuilt `frontend/build`, `runtime-deps/node_modules`, `ui-tests/` |
 | `docs/` | this file + `docs/INSTALL.md` (Windows quoting section) |
 
 Host prerequisites (not project files): Docker Desktop, the `ngrok` binary + authtoken,
@@ -36,7 +36,7 @@ Last verified: **2026-10-26**, live stack on `F:\ERPNEXT\erpnext-build` (project
 Full test run: `powershell -File F:\ERPNEXT\erpnext-build\verify-all.ps1` â†’ **41 / 41 checks pass**
 (log: `comp_demo\verify-all-final.log`). That includes a real-browser DOM check that the
 Job Cards are rendered as draggable cards; the drags themselves are proven by
-`scheduler/ui-tests/ui-drag-matrix.mjs` and `ui-drag-calendar.mjs`.
+`apps/planner/ui-tests/ui-drag-matrix.mjs` and `ui-drag-calendar.mjs`.
 
 ## Live endpoints
 
@@ -75,10 +75,10 @@ tokens, so a single pasted `shpat_...` value can never stay valid.
 
 | Layer | What changed | File |
 |---|---|---|
-| Token minting | new `shopify/auth.py` mints `POST /admin/oauth/access_token` (`grant_type=client_credentials`), caches the token in Redis until 5 min before expiry, clears the "paused" gate on success, and never raises into a save hook | `repos/shopify-shrdc-v16-fixed/shopify/auth.py` |
+| Token minting | new `shopify/auth.py` mints `POST /admin/oauth/access_token` (`grant_type=client_credentials`), caches the token in Redis until 5 min before expiry, clears the "paused" gate on success, and never raises into a save hook | `apps/shopify/shopify/auth.py` |
 | Single choke point | `get_shopify_access()` stamps the live token onto `doc.access_token`/`doc.secret_key` in memory, so every existing handler keeps working; `api.py` now routes its three direct `get_doc` lookups through it | `shopify/utils.py`, `shopify/api.py` |
-| Credentials | `SHOPIFY_CLIENT_ID` / `SHOPIFY_CLIENT_SECRET` in `comp_demo/.env` + `.env`, persisted into the site's `site_config.json` by `shopify_sync.py` (args 4/5) | `sandbox/scripts/shopify_sync.py`, `sandbox/scripts/fix-postsetup.sh`, `comp_demo/up.ps1` |
-| Ops | `comp_demo/refresh-shopify-token.ps1` re-mints, rewrites `.env`, re-verifies `/shop.json` and rebuilds the Node-RED flow (the flow bakes the token into its Shopify nodes) | `comp_demo/refresh-shopify-token.ps1`, `sandbox/scripts/shopify-token.py` |
+| Credentials | `SHOPIFY_CLIENT_ID` / `SHOPIFY_CLIENT_SECRET` in `comp_demo/.env` + `.env`, persisted into the site's `site_config.json` by `shopify_sync.py` (args 4/5) | `ops/scripts/shopify_sync.py`, `ops/scripts/fix-postsetup.sh`, `comp_demo/up.ps1` |
+| Ops | `comp_demo/refresh-shopify-token.ps1` re-mints, rewrites `.env`, re-verifies `/shop.json` and rebuilds the Node-RED flow (the flow bakes the token into its Shopify nodes) | `comp_demo/refresh-shopify-token.ps1`, `ops/scripts/shopify-token.py` |
 
 ## Other fixes applied this session
 
@@ -92,8 +92,8 @@ schema + demo batch group, after the planner seeds Work Orders). Seeder now repo
 2 item barcodes, 1 Barcode Printing, 3 Stock Entries, 1 Delivery Note, 1 Sales Invoice.
 
 ### 2. `Virtual Work Order` doctype was missing (planner batch/timers tabs)
-`scheduler/server.js` reads and writes `/Virtual Work Order` for batch groups, timers
-and the schedule feed, and the doctype existed in no app. `sandbox/scripts/seed-vwo-doctype.py`
+`apps/planner/server.js` reads and writes `/Virtual Work Order` for batch groups, timers
+and the schedule feed, and the doctype existed in no app. `ops/scripts/seed-vwo-doctype.py`
 creates it (parent + child table, submittable, `VWO-.####` naming) and a demo batch
 group from two real Work Orders → `/api/batch-work-orders` returns `VWO-0001`.
 
@@ -108,7 +108,7 @@ that endpoint is unavailable. Requires `bench set-config -g server_script_enable
 
 ### 4. `/api/work-orders/timers` was shadowed by `/api/work-orders/:id`
 Express matched the `:id` route first, looked up a Work Order literally named
-"timers" and answered 500. Route-order guard added in `scheduler/server.js`.
+"timers" and answered 500. Route-order guard added in `apps/planner/server.js`.
 
 ### 5. Sales Forecast tab answered 403
 The planner user only held Manufacturing roles. `fix-scheduler-token.py` now also
@@ -149,10 +149,10 @@ as text inside the Work Order card. Two fixes:
 Verified in headless Chrome: 12 Job Card cards in the matrix (all `draggable=true`),
 23 Job Card events in the calendar, both drag paths issue
 `PUT … {"type":"jobcard"}` → 200 and move every capacity block. Repeatable checks live
-in `scheduler/ui-tests/` (`ui-cards.mjs` is read-only and is part of `setup/verify-all`).
+in `apps/planner/ui-tests/` (`ui-cards.mjs` is read-only and is part of `setup/verify-all`).
 
 ### 11. The SPA was built against the standalone app's API URL
-`scheduler/frontend/.env` still said `REACT_APP_API_URL=http://localhost:3500/api` and
+`apps/planner/frontend/.env` still said `REACT_APP_API_URL=http://localhost:3500/api` and
 `REACT_APP_ERPNEXT_URL=http://localhost:8080`, and the Dockerfile's build args are not
 consumed (the bundle is built on the host and COPYed). The shipped bundle therefore
 called a port nothing listens on: *"Connection Error: Failed to fetch"*, 0 stations,
@@ -163,7 +163,7 @@ and `REACT_APP_ERPNEXT_URL=http://localhost:8000` (browser-facing links).
 
 ```powershell
 # everything (41 checks, ~5 min; creates and deletes a throwaway AI-VERIFY-* item)
-powershell -ExecutionPolicy Bypass -File .\setup\verify-all.ps1
+powershell -ExecutionPolicy Bypass -File .\infra\scripts\windows\verify-all.ps1
 
 # frappe-level half only, inside the container
 docker exec comp_demo-bench-1 bash -lc 'cd /home/frappe/frappe-bench && \
@@ -183,13 +183,13 @@ test suppliers, repairs an out-of-sequence WO — idempotent).
 | Stock reconciliation does not push stock to Shopify | `update_product_inventory.on_submit` is not wired in `hooks.py` (the header bug is fixed) | add a `Stock Ledger Entry` doc_event if push-on-stock is wanted |
 | Malaysia (LHDN) e-invoicing | the substituted app is EU EN 16931 / XRechnung (CII), not MyInvois; the original MY source is 404 | supply the MY app source |
 | Timers tab shows an empty object | `/api/work-orders/timers` now answers 200 but no Work Order has a running timer until someone clicks **Start** in the planner | start a timer in the UI (state is the planner's own `timers.json`) |
-| Anything after `docker compose down` / engine restart | the DB lives on the `db_data` volume, which is durable across restarts and `docker compose down` (only `-v`/`-Wipe` deletes it) | rerun `powershell -File .\setup\up.ps1` (~25â€“35 min) |
+| Anything after `docker compose down` / engine restart | the DB lives on the `db_data` volume, which is durable across restarts and `docker compose down` (only `-v`/`-Wipe` deletes it) | rerun `powershell -File .\infra\scripts\windows\up.ps1` (~25â€“35 min) |
 
 ### Operational gotchas
 
 - **Shopify tokens expire in 24 h.** The ERPNext side re-mints by itself; the Node-RED
   flow bakes the token into its nodes, so run
-  `powershell -File .\setup\refresh-shopify-token.ps1` daily (or schedule it).
+  `powershell -File .\infra\scripts\windows\refresh-shopify-token.ps1` daily (or schedule it).
 - **Server Scripts must stay enabled** (`server_script_enabled = 1` in
   `common_site_config.json`) or the planner falls back to a validated `PUT` and a Work
   Order drag will only move its first operation.

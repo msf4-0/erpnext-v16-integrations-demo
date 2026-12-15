@@ -12,8 +12,8 @@ Commits: `ad19680` (P0), `076bb1f` (P1+P2), plus the P3 doc-fact commit.
 
 | # | Change | Status |
 |---|---|---|
-| 1 | `repos/metabase_integration/metabase_integration/__init__.py` had **no** `__version__` → added | Implemented |
-| 1b | **New defect found:** `repos/my_invois/my_invois/__init__.py` shipped `__version__ = " 0.0.1` — an **unterminated string**, so the module failed to import. Rewritten | Implemented |
+| 1 | `apps/metabase-integration/metabase_integration/__init__.py` had **no** `__version__` → added | Implemented |
+| 1b | **New defect found:** `apps/my-invois/my_invois/__init__.py` shipped `__version__ = " 0.0.1` — an **unterminated string**, so the module failed to import. Rewritten | Implemented |
 | 3 | `.env` line 68 (corrupted comment) truncated: **250,318 → 3,954 bytes**, 79 lines preserved | Implemented |
 | 7 | `versions.env text eol=lf` added to `.gitattributes`; `env_value()` now does `sub(/\r$/,"")` | Implemented |
 
@@ -43,8 +43,8 @@ the next build. A rebuild will carry it.
 
 | Change | Status |
 |---|---|
-| 108 of 160 `sandbox/scripts/*` moved to `sandbox/scripts/_legacy/` (proven unreferenced) | Implemented / Verified |
-| Deleted `sandbox/up.ps1`, `sandbox/scheduler-setup/up`, `sandbox/docker-compose.yml`, `sandbox/docker-compose.erpnext-fix.yml`, `sandbox/rebuild.sh`, `sandbox/scripts/rebuild-sandbox.sh`, `adji`, `SETUP-GUIDE.docx` | Implemented |
+| 108 of 160 `ops/scripts/*` moved to `ops/scripts/_legacy/` (proven unreferenced) | Implemented / Verified |
+| Deleted `sandbox/up.ps1`, `sandbox/scheduler-setup/up`, `sandbox/docker-compose.yml`, `sandbox/docker-compose.erpnext-fix.yml`, `sandbox/rebuild.sh`, `ops/scripts/rebuild-sandbox.sh`, `adji`, `SETUP-GUIDE.docx` | Implemented |
 | `.cache/` — 2 ngrok log files still open by a running process; not deleted, now gitignored | Partial |
 
 Reference proof method: every tracked text file (572) was loaded and searched for each script's
@@ -75,7 +75,7 @@ Both were corrected: the guard now checks `sandbox/up.ps1` again, and the help t
 retired file explicitly.
 
 **Second regression caught and fixed:** replacing the literal `4041` repo-wide corrupted
-`repos/shopify-shrdc-v16-fixed/shopify/orders.json` (the substring sat inside a Shopify order
+`apps/shopify/shopify/orders.json` (the substring sat inside a Shopify order
 token) and two legitimate ngrok port-probe lists. All four files were reverted with
 `git checkout --`; the data file is byte-identical to `HEAD` again. Only the two genuinely wrong
 doc claims were changed.
@@ -85,11 +85,11 @@ doc claims were changed.
 | Fact | Change |
 |---|---|
 | ngrok API port | `AGENTS.md` 4041 → **4040** |
-| Metabase route | `Customisations.md` `/metabase_dashboard` → **`/metabase`** |
+| Metabase route | `docs/guides/Customisations.md` `/metabase_dashboard` → **`/metabase`** |
 | Frappe/ERPNext versions | `MILESTONES.md:51` 16.53.0/16.52.1 and `ASSESSMENT-einvoicing-barcode.md:16` 16.53/16.54 → **16.35.0** |
 
 Remaining `4041` occurrences are intentional: a fallback default in `setup/up:236` and two
-"probe both ports" loops (`setup/verify-all`, `shopify-setup/setup-shopify-erpnext.ps1`), plus
+"probe both ports" loops (`setup/verify-all`, `integrations/shopify/setup-shopify-erpnext.ps1`), plus
 `orders.json`, which is vendored third-party data.
 
 ## Not started — and why
@@ -109,7 +109,7 @@ Remaining `4041` occurrences are intentional: a fallback default in `setup/up:23
 
 | Claim | Measured |
 |---|---|
-| `sandbox/scripts/*` non-archived = 175 | **160** (108 dead, 52 alive) |
+| `ops/scripts/*` non-archived = 175 | **160** (108 dead, 52 alive) |
 | `bench version` crashes on `metabase_integration` | True, but it **also** crashed on `my_invois` — two defects, and `my_invois` was an invalid Python file |
 | `MANIFEST.md` "barcode 52 files" | not re-measured |
 
@@ -118,7 +118,7 @@ Remaining `4041` occurrences are intentional: a fallback default in `setup/up:23
 1. Should `.env` be regenerated now (owner must supply secrets), or left truncated-but-working?
 2. Recreate the bench container onto `comp_demo-bench:v16` and Node-RED onto 5.0.9 in one
    `compose up -d`? Both are ask-first and were deliberately left alone.
-3. `lowdefy/` (19 files) is still undecided — document or archive.
+3. `experiments/lowdefy/` (19 files) is still undecided — document or archive.
 4. Is `_legacy/` (108 files) to be deleted outright after one release, or kept as an archive?
 
 ---
@@ -131,7 +131,7 @@ Method: every key in `.env.example` keeps its **live value** from the previous `
 absent from it take the example default. Values were never printed. Result: **4,721 bytes, 37 keys**
 (was 29 keys). Carried 28 live values, added 7 (`ENVIRONMENT`, `TZ`, `ERPNEXT_ADMIN_PASSWORD`,
 `WEBHOOK_SINK_PORT`, `FORWARD_URL`, …). `DB_TMPFS_SIZE` / `ERPNEXT_VERSION` were retained because
-they are still read (`sandbox/scripts/fix-install.sh:25` uses `ERPNEXT_VERSION`), which contradicts
+they are still read (`ops/scripts/fix-install.sh:25` uses `ERPNEXT_VERSION`), which contradicts
 the audit's "obsolete" claim. Backups: `.env.bak-20261117`, `.env.bak-20261117-regen`.
 
 Verified: `docker compose … config -q` exit 0; site answers `{"message":"pong"}`.
@@ -142,7 +142,7 @@ Verified: `docker compose … config -q` exit 0; site answers `{"message":"pong"
 `metabase_integration` and `my_invois`. Recreating the container onto it, as the prompt directed,
 would have removed three live apps. The running image was also **untagged** (`6e4bb0e551ea`).
 
-Root cause: `bake/bench.Dockerfile` COPYs only `barcode-shrdc-v16-fixed`, `shopify-shrdc-v16-fixed`,
+Root cause: `infra/docker/bench.Dockerfile` COPYs only `barcode-shrdc-v16-fixed`, `shopify-shrdc-v16-fixed`,
 `eu_einvoice` (`:43-45`); the other three arrive by bind mount. The running container predated the
 `my_invois` mount, which is why the host-side `__init__.py` fix never appeared inside it.
 
@@ -164,7 +164,7 @@ $ docker exec comp_demo-bench-1 bash -lc "bench --site frontend version"
 $ curl http://localhost:8000/api/method/ping   ->  {"message":"pong"}
 ```
 
-**Still open:** a fresh clone that builds from `bake/bench.Dockerfile` gets 5 apps, not 8. Either
+**Still open:** a fresh clone that builds from `infra/docker/bench.Dockerfile` gets 5 apps, not 8. Either
 add the three COPY lines (and accept slower builds) or document that they are mount-only. Not
 changed here, because the mount-only design is deliberate for `item_tracking`/`metabase_integration`.
 
@@ -184,23 +184,23 @@ $ GET http://localhost:1880/ -> HTTP 200   (log: "Started flows", "Server now ru
 
 - `docs/ARCHITECTURE.md:103` — Node-RED `:latest` → `:5.0.9` (pinned).
 - `README.md:138` — "not installed and not in this repository" → **installed** (`my_invois 0.0.1`),
-  source present at `repos/my_invois`, bind-mounted. This was the third conflicting version of the
+  source present at `apps/my-invois`, bind-mounted. This was the third conflicting version of the
   same fact.
 
 ### Remaining, explicitly not done
 
 - P4 beyond `versions.env` (repo-wide CRLF audit), P5 (74 → ~12 docs), P6 (structural move).
-- The 108 files in `sandbox/scripts/_legacy/` are quarantined, not deleted — intended to survive one
+- The 108 files in `ops/scripts/_legacy/` are quarantined, not deleted — intended to survive one
   release cycle before removal.
-- `Customisations.md:31` still describes `my_invois` as "current state unverified"; it is installed,
+- `docs/guides/Customisations.md:31` still describes `my_invois` as "current state unverified"; it is installed,
   but the *fixtures* really are unsynced, so the row needs a human decision rather than a rewrite.
 
 ---
 
 ## Round 3 — P4 EOL hardening + P5 first slice
 
-**P4.** `versions.env`, `bake/bench.Dockerfile` and `sandbox/scripts/bootstrap_masters.py` were the
-only *shipped executables* with CRLF; all three are now LF on disk and in git. `repos/**` Python was
+**P4.** `versions.env`, `infra/docker/bench.Dockerfile` and `ops/scripts/bootstrap_masters.py` were the
+only *shipped executables* with CRLF; all three are now LF on disk and in git. `apps/**` Python was
 deliberately left alone (vendored upstream, CRLF is harmless there, and the category is "never
 edit"). `.gitattributes` pins `*.sh`, `*.py`, `*.yml`, `*.yaml`, `versions.env`, `Dockerfile` to LF.
 Verified: `docker compose … config -q` exit 0 with the LF `versions.env`, and `env_value()` in
@@ -231,14 +231,14 @@ directories). The real defects found and fixed:
 
 | Reference | Problem | Fix |
 |---|---|---|
-| `.opencode/skills/erpnext-safe-change/SKILL.md:124` | instructed an agent to **run** `sandbox/scripts/cx_rollback.sh` before a destructive uninstall; **no rollback script exists anywhere in the repo** (checked `git ls-files` for `rollback`) | replaced with the explicit backup → uninstall → remove → migrate → verify procedure and a confirmation gate |
-| `Customisations.md:43, :99` | same phantom tool as a safety mechanism (`KEEP=chat_widget`) | marked policy-only; procedure written out |
-| `Customisations.md:115` | pointed at `repos/custom_manufacturing`, which the same file says is absent | annotated historical |
-| `docs/METABASE-DASHBOARD-GUIDE.md` | `item_tracking/.../events/stock_entry.py` does not exist | repointed to the real doctype controller `stock_entry_tracked_item.py` |
-| `docs/INSTALL.md:284` | `scheduler/frontend/node_modules` presented as shipped | already annotated `(generated by npm ci; not tracked)` — scanner false positive |
+| `.opencode/skills/erpnext-safe-change/SKILL.md:124` | instructed an agent to **run** `ops/scripts/cx_rollback.sh` before a destructive uninstall; **no rollback script exists anywhere in the repo** (checked `git ls-files` for `rollback`) | replaced with the explicit backup → uninstall → remove → migrate → verify procedure and a confirmation gate |
+| `docs/guides/Customisations.md:43, :99` | same phantom tool as a safety mechanism (`KEEP=chat_widget`) | marked policy-only; procedure written out |
+| `docs/guides/Customisations.md:115` | pointed at `apps/custom_manufacturing`, which the same file says is absent | annotated historical |
+| `docs/guides/METABASE-DASHBOARD-GUIDE.md` | `item_tracking/.../events/stock_entry.py` does not exist | repointed to the real doctype controller `stock_entry_tracked_item.py` |
+| `docs/INSTALL.md:284` | `apps/planner/frontend/node_modules` presented as shipped | already annotated `(generated by npm ci; not tracked)` — scanner false positive |
 
 Quarantined 3 more scripts whose only references were historical: `barcode_test.py`,
-`fix-barcode-v16-bump.sh`, `test_barcode_feature.py`. Live `sandbox/scripts` count: **49**.
+`fix-barcode-v16-bump.sh`, `test_barcode_feature.py`. Live `ops/scripts` count: **49**.
 
 ### Definition-of-done status
 
@@ -247,7 +247,7 @@ Quarantined 3 more scripts whose only references were historical: `barcode_test.
 | `bench version`, `list-apps`, `/api/method/ping` | **met** |
 | `.env` ≤ 5 KB from `.env.example` | **met** (4.7 KB, 37 keys) |
 | No `ai-fix` live prose; no reference to a nonexistent path | **met** (see above) |
-| `sandbox/scripts` ≤ 25 files, each referenced | **not met — 49**, and every one is referenced. Reaching 25 would mean deleting referenced material; the prompt's premise (18 referenced) was low. |
+| `ops/scripts` ≤ 25 files, each referenced | **not met — 49**, and every one is referenced. Reaching 25 would mean deleting referenced material; the prompt's premise (18 referenced) was low. |
 | Own docs ≤ 15 | **not met — 19** (9 root + 10 in `docs/`), plus 3 archived. Consolidated only via the archive move. |
 | Launchers pass on CRLF and LF | **partial** — root cause fixed (gitattributes + `\r` strip); the stubbed dry-run harness was never run because no Linux shell was confirmed on this host. |
 | `git status` clean | **met** |
@@ -292,14 +292,14 @@ Dangling-path rescan after the moves: **0 unexplained missing paths**.
 8 tracked files contained double-encoded UTF-8 (mojibake), verified present in `HEAD` before this
 work. Repaired **line-by-line** where `cp1252 → utf-8` round-tripped cleanly, skipping anything that
 produced U+FFFD: **20 lines across 7 files** (5 agent files, `docs/MILESTONES.md`,
-`scheduler/ui-tests/README.md`). `.opencode/skills/erpnext-test-sandbox/SKILL.md` could not be
+`apps/planner/ui-tests/README.md`). `.opencode/skills/erpnext-test-sandbox/SKILL.md` could not be
 repaired safely and still shows mojibake — a lossy rewrite was deliberately not attempted.
 
 ### New finding — repo weight
 
-**847 of 1,609 tracked files are `scheduler/runtime-deps/node_modules`** (52%). This is deliberate:
+**847 of 1,609 tracked files are `apps/planner/runtime-deps/node_modules`** (52%). This is deliberate:
 the planner image ships its node deps for an offline build, which is why `.gitignore` covers
-`scheduler/frontend/node_modules/` and `scheduler/ui-tests/node_modules/` but not `runtime-deps`.
+`apps/planner/frontend/node_modules/` and `apps/planner/ui-tests/node_modules/` but not `runtime-deps`.
 **Do not delete it** — it would break the offline planner build. Worth a sentence in the docs rather
 than action.
 
@@ -309,7 +309,7 @@ than action.
 
 | Merge | Result | Inbound links repointed |
 |---|---|---|
-| `docs/IMAGE-POLICY.md` → `docs/DISTRIBUTION.md` | one distribution + image-policy page, `## Bench image policy` section | 10 files |
+| `docs/IMAGE-POLICY.md` → `docs/guides/DISTRIBUTION.md` | one distribution + image-policy page, `## Bench image policy` section | 10 files |
 | `docs/SETUP-GUIDE-for-existing-build.md` + `docs/WINDOWS-QUOTING.md` → `docs/INSTALL.md` | one installation page: "Adding the missing functions…" + "Windows / PowerShell quoting" sections | 10 files |
 
 Method: absorbed documents become `##` sections with heading levels demoted one step. GitHub anchors are
@@ -335,7 +335,7 @@ and the citation is relative to the skill directory. The scanner treated every b
 repo-relative. The scan now resolves each path both repo-relative **and** relative to the citing
 file's directory. Result: 4 remaining hits, all benign and enumerated — 3 are this document
 naming the files it merged and deleted (`IMAGE-POLICY.md`, `WINDOWS-QUOTING.md`,
-`SETUP-GUIDE-for-existing-build.md`), and 1 is `scheduler/frontend/node_modules`, a directory generated
+`SETUP-GUIDE-for-existing-build.md`), and 1 is `apps/planner/frontend/node_modules`, a directory generated
 by `npm ci`. **0 unresolved path references** in the repository.
 
 ---
@@ -350,14 +350,14 @@ Scope: make a clean clone deployable with Docker alone. The cleanup work above i
 |---|---|---|---|---|---|---|
 | 1 | frappe | base image `frappe/erpnext:v16.35.0` | `apps/frappe` | image | yes (image) | yes |
 | 2 | erpnext | base image | `apps/erpnext` | image | yes (image) | yes |
-| 3 | barcode_shrdc | `repos/barcode-shrdc-v16-fixed` (64 files) | `apps/barcode_shrdc` | requirements.txt | yes + **bind mount** | yes |
-| 4 | shopify | `repos/shopify-shrdc-v16-fixed` (53 files) | `apps/shopify` | requirements.txt | yes | yes |
-| 5 | eu_einvoice | `repos/eu_einvoice` (120 files) | `apps/eu_einvoice` | pyproject (factur-x, drafthorse, saxonche) | yes | yes |
-| 6 | metabase_integration | `repos/metabase_integration` (9 files) | `apps/metabase_integration` | requirements.txt | **no - bind mount only** | yes |
-| 7 | item_tracking | `repos/item_tracking` (65 files) | `apps/item_tracking` | requirements.txt | **no - bind mount only** | yes |
-| 8 | my_invois | `repos/my_invois` (13 files, requirements.txt empty) | `apps/my_invois` | none | **no - bind mount only** | seed installed it if the dump predated it |
+| 3 | barcode_shrdc | `apps/barcode` (64 files) | `apps/barcode_shrdc` | requirements.txt | yes + **bind mount** | yes |
+| 4 | shopify | `apps/shopify` (53 files) | `apps/shopify` | requirements.txt | yes | yes |
+| 5 | eu_einvoice | `apps/eu-einvoice` (120 files) | `apps/eu_einvoice` | pyproject (factur-x, drafthorse, saxonche) | yes | yes |
+| 6 | metabase_integration | `apps/metabase-integration` (9 files) | `apps/metabase_integration` | requirements.txt | **no - bind mount only** | yes |
+| 7 | item_tracking | `apps/item-tracking` (65 files) | `apps/item_tracking` | requirements.txt | **no - bind mount only** | yes |
+| 8 | my_invois | `apps/my-invois` (13 files, requirements.txt empty) | `apps/my_invois` | none | **no - bind mount only** | seed installed it if the dump predated it |
 
-All eight are git-tracked (324 files under `repos/`), so no network fetch is required for app source.
+All eight are git-tracked (324 files under `apps/`), so no network fetch is required for app source.
 Defect confirmed: the pre-P7 image contained **5** apps total (frappe, erpnext + 3 custom); three
 apps existed only as bind mounts, and `my_invois` was additionally uninstalled-but-mounted.
 
@@ -365,13 +365,13 @@ apps existed only as bind mounts, and `my_invois` was additionally uninstalled-b
 
 | # | File | Change | Status |
 |---|---|---|---|
-| 1 | `bake/bench.Dockerfile` | COPY all six custom app sources; per-app `pip install -r requirements.txt`; build-time app-shape guard (`hooks.py`, `__init__.py`, `__version__`) that fails the build; build-time import smoke test for all six; bakes `/usr/local/bin/install-all-apps.sh` | Verified |
-| 2 | `sandbox/scripts/install-all-apps.sh` (new) | canonical ordered idempotent site installer: list-apps gate, `apps.txt` + `.pth` registration, install in dependency order, one `migrate`, then verify list-apps **and** module import; `SKIP_APPS` explicit opt-out; non-zero exit on any failure; `ALLOW_PARTIAL=1` only as an explicit override | Verified |
-| 3 | `seed/seed-site.sh` | replaced the my_invois-only special case with a call to the shared installer (one code path for bench, seed and manual runs) | Verified |
+| 1 | `infra/docker/bench.Dockerfile` | COPY all six custom app sources; per-app `pip install -r requirements.txt`; build-time app-shape guard (`hooks.py`, `__init__.py`, `__version__`) that fails the build; build-time import smoke test for all six; bakes `/usr/local/bin/install-all-apps.sh` | Verified |
+| 2 | `ops/scripts/install-all-apps.sh` (new) | canonical ordered idempotent site installer: list-apps gate, `apps.txt` + `.pth` registration, install in dependency order, one `migrate`, then verify list-apps **and** module import; `SKIP_APPS` explicit opt-out; non-zero exit on any failure; `ALLOW_PARTIAL=1` only as an explicit override | Verified |
+| 3 | `data/seeds/seed-site.sh` | replaced the my_invois-only special case with a call to the shared installer (one code path for bench, seed and manual runs) | Verified |
 | 4 | `docker-compose.yml` | removed 4 app bind mounts from `bench` and 2 from `seed` (image is now authoritative); seed waits for `redis-cache`/`redis-queue` (its `bench migrate` otherwise aborts with "Service redis_cache is not running"); seed gains `SKIP_APPS`/`ALLOW_PARTIAL` | Verified |
 | 5 | `up-linux.sh` | runs the canonical installer after provisioning, so a Linux deployment is one command | Implemented |
 | 6 | `install-apps-linux.sh` | app list extended from 4 to all 6 custom apps; help text points at the canonical installer | Implemented |
-| 7 | `sandbox/scripts/verify-deployment.sh` (new) | read-only 7-check acceptance verifier (compose config, containers, `bench version`, all 8 apps exactly once, module import, `/api/method/ping`, unresolved `hooks.py` assets) | Implemented |
+| 7 | `ops/scripts/verify-deployment.sh` (new) | read-only 7-check acceptance verifier (compose config, containers, `bench version`, all 8 apps exactly once, module import, `/api/method/ping`, unresolved `hooks.py` assets) | Implemented |
 | 8 | `docs/DEPLOY.md` (new), `README.md` | clean-machine guide: prerequisites, clone, env, one command, what happens automatically, verification, stop/restart, troubleshooting, `SKIP_APPS`; README section 3a points to it | Implemented |
 
 ### Why
@@ -388,7 +388,7 @@ Host: Windows 11 + Docker 29.8.0. Isolated: project `comp_demo_p7`, own volumes
 The live `comp_demo` stack was not touched; no `down -v`, no volume deletion, no site reinstall.
 
 ```
-$ docker build -f bake/bench.Dockerfile --build-arg ERPNEXT_BASE=frappe/erpnext:v16.35.0 \
+$ docker build -f infra/docker/bench.Dockerfile --build-arg ERPNEXT_BASE=frappe/erpnext:v16.35.0 \
       -t comp_demo-bench:p7-test .
 ... app-source guard: all 6 custom app sources present and well-formed
 ... import ok: barcode_shrdc 0.0.2 / shopify 0.0.1 / eu_einvoice 16.3.0
@@ -440,7 +440,7 @@ eight. This defect would have hit every restored deployment.
 | Windows `setup/up` / `setup/setup` deployment path | Not started | P7 changes are Compose/Dockerfile-level, but the PowerShell launchers were not re-run |
 | `install-apps-linux.sh` full run against a from-scratch (non-restored) site | Not started | the restore path was tested; the `bench new-site` path was not |
 | Metabase UI, Node-RED flow, planner SPA, Shopify token flow | Not started | services were started for the restore path only in local checks; no end-to-end UI pass |
-| Baked image published to GHCR (`docs/DISTRIBUTION.md`) | Not started | clean clones currently build locally (20-40 min); publishing remains a distribution task |
+| Baked image published to GHCR (`docs/guides/DISTRIBUTION.md`) | Not started | clean clones currently build locally (20-40 min); publishing remains a distribution task |
 
 ### Confirmation run (after the apps.txt fix was committed)
 
@@ -448,7 +448,7 @@ Rebuilt the image with the fixed installer baked in, recreated `bench` from it i
 project, and ran the **image-baked** installer (no `docker cp`):
 
 ```
-$ docker build -f bake/bench.Dockerfile --build-arg ERPNEXT_BASE=frappe/erpnext:v16.35.0 \
+$ docker build -f infra/docker/bench.Dockerfile --build-arg ERPNEXT_BASE=frappe/erpnext:v16.35.0 \
       -t comp_demo-bench:p7-test .           -> image 1aba698c40ef, import ok x6
 $ docker compose -p comp_demo_p7 ... up -d --no-build bench
 $ docker compose -p comp_demo_p7 ... exec -T bench bash /usr/local/bin/install-all-apps.sh
@@ -476,7 +476,7 @@ here), **Blocked** (cannot proceed, reason given), **Not started**.
 | # | Defect | Status |
 |---|---|---|
 | 1 | `common_site_config.json` baked at build time; a start-up "write only if missing" guard is dead code because Docker copies image content into the fresh volume | **Verified** — endpoints are baked *and* merged/upserted at start-up; cold runs show db/redis endpoints present in a fresh `bench_sites` volume |
-| 2 | `apps.txt` stale after image build, so `bench version`/`list-apps` misreport | **Verified** — `sandbox/scripts/install-all-apps.sh` reconciles `sites/apps.txt` before verifying |
+| 2 | `apps.txt` stale after image build, so `bench version`/`list-apps` misreport | **Verified** — `ops/scripts/install-all-apps.sh` reconciles `sites/apps.txt` before verifying |
 | 3 | Install status decided from `bench list-apps` (under-reports on this bench build) | **Verified** — installer and verifier both decide from `frappe.get_installed_apps`; `list-apps` is printed for information only |
 | 4 | Verifier's app check trusted `list-apps` | **Verified** — verifier queries `tabInstalled Application` / `frappe.get_installed_apps` |
 
@@ -500,10 +500,10 @@ image-cache caveat above:
 1. `docker rmi comp_demo-bench:coldtest frappe/erpnext:v16.35.0 frappe/erpnext:v16` and
    `docker builder prune -af` (1.4 GB of layers) — the pinned base the bench image is
    built FROM was gone, so no base-layer reuse was possible.
-2. `setup/up.ps1 -Project comp_demo_p9 -EnvFile <p9 env> -SkipScheduler` built
-   `comp_demo-bench:p9-cold` from `bake/bench.Dockerfile` (3.12 GB, base pulled fresh),
+2. `infra/scripts/windows/up.ps1 -Project comp_demo_p9 -EnvFile <p9 env> -SkipScheduler` built
+   `comp_demo-bench:p9-cold` from `infra/docker/bench.Dockerfile` (3.12 GB, base pulled fresh),
    provisioned a from-scratch site, and installed the apps.
-3. `PROJECT=comp_demo_p9 ERPNEXT_PORT=18004 SITE_NAME=frontend bash sandbox/scripts/verify-deployment.sh`:
+3. `PROJECT=comp_demo_p9 ERPNEXT_PORT=18004 SITE_NAME=frontend bash ops/scripts/verify-deployment.sh`:
 
 ```
 PASS  docker compose config renders
@@ -521,7 +521,7 @@ PASS  every app_include_js/css referenced by hooks.py resolves
 under-reporting run stands as evidence that it cannot be trusted.
 
 **What is still not Verified:** the exact doc sequence *fresh GitHub clone → `cp
-.env.example .env` → `bash ./setup/up-linux.sh`*. The cold run above used the Windows
+.env.example .env` → `bash ./infra/scripts/linux/up-linux.sh`*. The cold run above used the Windows
 launcher and the existing working `.env`, not a fresh clone and not `up-linux.sh`. The
 image and site were genuinely cold; the clone was not.
 
@@ -549,7 +549,7 @@ apps, `bench list-apps` printed only `frappe` and `erpnext`.
 
 
 
-### B. Windows launcher path (`setup/up.ps1`, `setup/start.ps1`) — Verified on a cold project
+### B. Windows launcher path (`infra/scripts/windows/up.ps1`, `infra/scripts/windows/start.ps1`) — Verified on a cold project
 
 First ever run of the launcher after the move to `setup/`. Exercised on an isolated
 Compose project (`comp_demo_p8`, ports 18003/11880/13001/13005/18088, image tag
@@ -560,7 +560,7 @@ It failed, for four separate reasons — all now fixed:
 |---|---|---|
 | `$Project = 'comp_demo'` hard-coded, `.env` path hard-coded | The launcher could only ever be aimed at the live demo; step 3 runs `compose down --remove-orphans`, so testing it *was* taking the demo down. This is why it had no transcript. | `-Project` and `-EnvFile` parameters; `BENCH_IMAGE` already parameterised the tag |
 | `|| (apt-get update && apt-get install ...)` in the step-4 redis install | `bash: -c: line 2: unexpected EOF while looking for matching ')'` — the guarded branch could never run | no subshell: `command -v redis-server || apt-get install -y -qq redis-server` |
-| installer demanded exactly **1** `hooks.py` under `apps/<app>` | `repos/item_tracking` ships two extra copies (depth 1 and depth 3), so the guard refused a tree that `bench install-app` installs fine — `item_tracking` failed to install: "Shift+I scanner and per-unit labels will not work" | verify the load-bearing package hook `apps/<app>/<app>/hooks.py`, warn about the ignored copies instead of refusing |
+| installer demanded exactly **1** `hooks.py` under `apps/<app>` | `apps/item-tracking` ships two extra copies (depth 1 and depth 3), so the guard refused a tree that `bench install-app` installs fine — `item_tracking` failed to install: "Shift+I scanner and per-unit labels will not work" | verify the load-bearing package hook `apps/<app>/<app>/hooks.py`, warn about the ignored copies instead of refusing |
 | `.Output.Trim()` on a `$null` capture at step 7d | `You cannot call a method on a null-valued expression` — aborted the whole run after app installation | null-guard both `mariadb` reads |
 
 `docs/DEPLOY.md` also advertised the setup command as `./setup/$2` — an unfilled
@@ -578,7 +578,7 @@ re-verified end to end**:
 | the launcher installs apps by hand and only covers four of them (`barcode_shrdc`, `shopify`, `eu_einvoice`, `item_tracking`) | the site ended with **6 of 8** apps: `metabase_integration` and `my_invois` were never installed, and the launcher never called `install-all-apps.sh` at all | new step 7b-3 runs the canonical image-baked installer, which is ordered, idempotent and DB-truth |
 
 **Resolved in the second cold run (`comp_demo_p9`).** The duplicated
-`repos/item_tracking` tree was normalised to one `hooks.py` at package level
+`apps/item-tracking` tree was normalised to one `hooks.py` at package level
 (the root copy and the module-level copy were removed; the module package got a
 `__version__`), so `bench --site frontend version` now lists `item_tracking
 0.0.2` and the verifier's version check passes. The launcher's feature probes now
@@ -595,7 +595,7 @@ apps, verifier ALL CHECKS PASSED**.
 `seed-masters` and `virtual-work-order` report failures, so a site built by the
 launcher has no demo documents (no Items at all). That is why the QR probe had to
 become data-driven. The documented *restore* path (`up-linux.sh` → `seed` with
-`seed/frontend-database.sql.gz`) is the one that produces demo data, and it is the
+`data/seeds/frontend-database.sql.gz`) is the one that produces demo data, and it is the
 path the P7 cold transcript passed on; the launcher's own from-scratch seeding is
 what needs fixing next.
 
@@ -651,7 +651,7 @@ above; the click-through is not.
   **Implemented**.
 - GHCR publish: already existed before P8 — `publish-image.yml` builds and pushes
   `ghcr.io/msf4-0/comp-demo-bench`, `make-package-public.yml` flips visibility, and
-  `setup/pull-bench.ps1` pulls it before compose builds. Nothing new was needed.
+  `infra/scripts/windows/pull-bench.ps1` pulls it before compose builds. Nothing new was needed.
 - CI running the acceptance verifier: **Implemented** in `.github/workflows/e2e.yml`
   (job `cold-start`, step *Acceptance verifier (7 checks, DB-truth)*), placed after
   the planner-health step. It was previously possible for the seed/ping job to pass
@@ -666,7 +666,7 @@ Status vocabulary, unchanged: **Implemented** / **Tested** / **Verified** /
 ### Scope
 
 Close the gap P8 named explicitly: *"the exact doc sequence fresh GitHub clone →
-`cp .env.example .env` → `bash ./setup/up-linux.sh`"* had never been run. P9 runs
+`cp .env.example .env` → `bash ./infra/scripts/linux/up-linux.sh`"* had never been run. P9 runs
 it on an isolated project beside the live demo and certifies the result in
 [`TEST-PLAN.md`](TEST-PLAN.md).
 
@@ -674,10 +674,10 @@ it on an isolated project beside the live demo and certifies the result in
 
 | Commit | Files | Change | Status |
 |---|---|---|---|
-| `6b90eab` | `setup/up-linux.sh` | project name from `COMPOSE_PROJECT_NAME` (was hard-coded `-p comp_demo`); `build` + `compose create` + `docker start` instead of `compose up -d`; start all nine services, not four | Verified |
-| `f9d3ed1` | `setup/up-linux.sh` | `MSYS_NO_PATHCONV=1` on Git Bash/Cygwin: MSYS rewrote in-container `/tmp/...` to `C:/Users/.../Temp/...`, so the deploy died at `docker cp` with `no such directory` | Verified |
-| `ce54eeb` | `sandbox/scripts/install-all-apps.sh`, `setup/up-linux.sh`, `seed/seed-site.sh`, `docker-compose.yml`, `sandbox/scripts/verify-deployment.sh` | installer mirrors `tabInstalled Application` into `site_config.json` (custom `www/` pages were 500); materialise `sandbox/node-red/flows.json` before `create`; dashboard URL uses `METABASE_PORT`; verifier text says seven apps | Verified |
-| `2c54cc2` | `setup/up-linux.sh`, `docs/DEPLOY.md`, `docs/TEST-PLAN.md` | require a **working** Python 3.9+ (the Windows Store `python3` alias passes `command -v` but fails when run); document the real prerequisites (Git, bash, curl, Python) and x86_64-only/ARM-untested | Verified |
+| `6b90eab` | `infra/scripts/linux/up-linux.sh` | project name from `COMPOSE_PROJECT_NAME` (was hard-coded `-p comp_demo`); `build` + `compose create` + `docker start` instead of `compose up -d`; start all nine services, not four | Verified |
+| `f9d3ed1` | `infra/scripts/linux/up-linux.sh` | `MSYS_NO_PATHCONV=1` on Git Bash/Cygwin: MSYS rewrote in-container `/tmp/...` to `C:/Users/.../Temp/...`, so the deploy died at `docker cp` with `no such directory` | Verified |
+| `ce54eeb` | `ops/scripts/install-all-apps.sh`, `infra/scripts/linux/up-linux.sh`, `data/seeds/seed-site.sh`, `docker-compose.yml`, `ops/scripts/verify-deployment.sh` | installer mirrors `tabInstalled Application` into `site_config.json` (custom `www/` pages were 500); materialise `integrations/node-red/flows.json` before `create`; dashboard URL uses `METABASE_PORT`; verifier text says seven apps | Verified |
+| `2c54cc2` | `infra/scripts/linux/up-linux.sh`, `docs/DEPLOY.md`, `docs/TEST-PLAN.md` | require a **working** Python 3.9+ (the Windows Store `python3` alias passes `command -v` but fails when run); document the real prerequisites (Git, bash, curl, Python) and x86_64-only/ARM-untested | Verified |
 | `6a720da` | `.github/workflows/ci.yml` | make push-CI pass for the first time: load `versions.env` in the compose check, exempt the host-migration helper from the path grep, pass `ERPNEXT_BASE` to the image build, and build with `load:true`/`push:false` so CI does not depend on GHCR (publishing stays in `publish-image.yml`) | Verified — run `44281356855` green: validate, repository-hygiene, build-bench-image + in-job import smoke |
 | docs commit | `docs/TEST-PLAN.md`, `docs/DEPLOY.md`, this section | certification plan + corrections (I-12) | Implemented |
 
@@ -695,13 +695,13 @@ git-installed requirements dominated). Seed restore **3 min 29 s**
 (`08:51:00 → 08:54:29`). Metabase healthy ≈1–2 min after start.
 
 ```
-$ bash ./setup/up-linux.sh
+$ bash ./infra/scripts/linux/up-linux.sh
 startup policy: ENVIRONMENT=development
 demo-default credentials in use: DB_ROOT_PASSWORD, ERPNEXT_ADMIN_PASSWORD, METABASE_DB_PASS, METABASE_ADMIN_PASSWORD
 Project 'comp_demo_p9clone': building the bench image (25-40 min on a cold machine)...
 #23 naming to docker.io/library/comp_demo-bench:p9clone 0.1s done
  Image comp_demo-bench:p9clone Built
-node-red: created sandbox/node-red/flows.json (empty flow; Shopify wiring needs credentials)
+node-red: created integrations/node-red/flows.json (empty flow; Shopify wiring needs credentials)
 Creating the containers...
 Starting MariaDB and Redis...
 Restoring the demo site (one-shot seed, ~5-7 min)...
@@ -753,7 +753,7 @@ ngrok                          https://scoreless-barcode-length.ngrok-free.dev -
 | D-2 | `compose up -d` hangs on this host | **Fixed** `6b90eab` (build + create + start), matching `DEPLOY.md` §10 |
 | D-3 | The one command started only 4 of 9 services, so Metabase/Node-RED/planner/webhook-sink did not exist | **Fixed** `6b90eab`; `DEPLOY.md` §4 now lists the full start set |
 | D-4 | On Git Bash, in-container paths were rewritten by MSYS and the deploy died after the seed | **Fixed** `f9d3ed1` |
-| D-5 | Node-RED could not start on a fresh clone: `flows.json` is gitignored and Docker created a directory at the bind source | **Fixed** `ce54eeb` by writing an empty flow. **Deviation that remains:** the Shopify flow is *not* wired on a credential-free clone — building it needs a token (`build-flows.py`, `setup/up.ps1` §10) |
+| D-5 | Node-RED could not start on a fresh clone: `flows.json` is gitignored and Docker created a directory at the bind source | **Fixed** `ce54eeb` by writing an empty flow. **Deviation that remains:** the Shopify flow is *not* wired on a credential-free clone — building it needs a token (`build-flows.py`, `infra/scripts/windows/up.ps1` §10) |
 | D-6 | Acceptance says "10 price rows"; the product has **9** | **Not fixed (spec).** `seed-gokart-demo.py` and `DEPLOY.md` §4 both define 5 Selling + 4 Buying. The brief's 10 is wrong; recorded as I-8 in `TEST-PLAN.md` |
 | D-7 | First ERPNext request after a restart takes ~9 s; the readiness gate allows 5 s, so the command waits ~4 min before printing READY | **Open (low).** It succeeds; raising the gate's `--max-time` would shorten the wait (I-10) |
 | D-8 | Node-RED reports `unhealthy` for ~2.5 min while its palette loads | **Open (low).** Self-heals; do not judge it in the first 3 minutes (I-9) |
@@ -763,7 +763,7 @@ ngrok                          https://scoreless-barcode-length.ngrok-free.dev -
 
 ### Second run on the same project (idempotency) — Verified
 
-`bash ./setup/up-linux.sh` again at `2c54cc2` on the already-deployed project:
+`bash ./infra/scripts/linux/up-linux.sh` again at `2c54cc2` on the already-deployed project:
 **exit 0 in 1.6 min** (17:49:52 → 17:51:28).
 
 ```
@@ -791,7 +791,7 @@ re-verified that they still hold on a fresh clone:
 | Defect | Why it looked broken | Fix (still present, verified) |
 |---|---|---|
 | Entrypoint `chmod o+r /app/metabase.jar` caused an overlayfs copy-up that stalled 10+ min at ~75% CPU with **no logs** and no HTTP | running as root triggers the chmod branch | `docker-compose.yml` `user: "2000:2000"` — Metabase was **healthy in ~1–2 min** on this run, no stall |
-| `Access denied for user 'metabase_user'@'%' to database 'metabase'`, then Metabase shuts down | the seeder granted only `SELECT` on the ERPNext DB, not on Metabase's own schema | `seed/seed-site.sh`: `GRANT ALL PRIVILEGES ON \`metabase\`.* TO 'metabase_user'@'%'` — health and login both 200 |
+| `Access denied for user 'metabase_user'@'%' to database 'metabase'`, then Metabase shuts down | the seeder granted only `SELECT` on the ERPNext DB, not on Metabase's own schema | `data/seeds/seed-site.sh`: `GRANT ALL PRIVILEGES ON \`metabase\`.* TO 'metabase_user'@'%'` — health and login both 200 |
 
 P9 additionally found and fixed a third Metabase defect: the seeded
 `metabase_dashboard_url` hard-coded `http://localhost:3005`, so the `/metabase`
@@ -812,7 +812,7 @@ not caused by P9.
 
 | Item | Status |
 |---|---|
-| Fresh-clone `bash ./setup/up-linux.sh` (one command, `.env` only) | **Verified** |
+| Fresh-clone `bash ./infra/scripts/linux/up-linux.sh` (one command, `.env` only) | **Verified** |
 | `verify-deployment.sh` ALL CHECKS PASSED | **Verified** |
 | Demo data 5 items / 1 BOM / 4 components / 68 serials | **Verified** |
 | Selling prices 4500/1800/220/310/260 + 4 buying prices | **Verified** (9 rows; brief's "10" is a spec error) |

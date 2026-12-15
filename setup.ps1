@@ -3,7 +3,7 @@
     Stable front door for the ERPNext comp_demo operator commands.
 
 .DESCRIPTION
-    The real implementation lives in setup\setup.ps1.  This file is a forwarder:
+    The real implementation lives in infra\scripts\windows\setup.ps1.  This file is a forwarder:
     it exists so that the command you type never changes, even if the scripts are
     reorganised again.  When the `setup\` folder moves, only this file needs
     updating - not your notes, your aliases, or your muscle memory.
@@ -34,7 +34,7 @@
     .\setup.ps1
 #>
 
-$target = Join-Path $PSScriptRoot 'setup\setup.ps1'
+$target = Join-Path $PSScriptRoot 'infra\scripts\windows\setup.ps1'
 
 if (-not (Test-Path -LiteralPath $target)) {
     Write-Host "  FAIL  ${target} is missing - the setup\ folder has moved." -ForegroundColor Red

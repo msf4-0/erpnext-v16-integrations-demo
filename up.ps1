@@ -3,7 +3,7 @@
     Stable front door for the full bring-up (up.ps1).
 
 .DESCRIPTION
-    The real implementation lives in setup\up.ps1.  This forwarder keeps the
+    The real implementation lives in infra\scripts\windows\up.ps1.  This forwarder keeps the
     command name `.\up.ps1` working however the `setup\` folder is arranged.
 
     `up.ps1` is the full, slow path: pull or build the bench image, create and
@@ -18,7 +18,7 @@
     .\up.ps1 -Help
 #>
 
-$target = Join-Path $PSScriptRoot 'setup\up.ps1'
+$target = Join-Path $PSScriptRoot 'infra\scripts\windows\up.ps1'
 
 if (-not (Test-Path -LiteralPath $target)) {
     Write-Host "  FAIL  ${target} is missing - the setup\ folder has moved." -ForegroundColor Red

@@ -21,7 +21,7 @@ working around the restriction.
   historical gotchas and the install/recipe conventions. The install log
   documents prior fixes Ã¢â‚¬â€ read the relevant entries before re-diagnosing
   something already solved. Superseded one-off scripts live under
-  `sandbox/scripts/_legacy/` for reference only Ã¢â‚¬â€ do not cite or
+  `ops/scripts/_legacy/` for reference only Ã¢â‚¬â€ do not cite or
   run them. Before running any `docker compose exec ... bash -lc` command, read
   `docs/INSTALL.md#quoting-shell-commands-on-windows` for the quoting rules (this is a Windows PowerShell
   host â†’ Linux container workflow).
@@ -40,11 +40,11 @@ volume. Keep this in mind and say so in your final report.
 ## The sanctioned fix pattern (use this, not ad-hoc heredocs)
 
 The permission model allows you to write fix scripts under
-`./sandbox/scripts/` and run them inside the container. This is the intended
+`./ops/scripts/` and run them inside the container. This is the intended
 way to apply changes Ã¢â‚¬â€ it keeps the fix reviewable on the host and avoids
 fighting host-shell quoting on complex inline commands.
 
-1. **Write a fix script** to `./sandbox/scripts/fix-<app>-<what>.sh`. The
+1. **Write a fix script** to `./ops/scripts/fix-<app>-<what>.sh`. The
    script, when run inside the container, does the actual edits (e.g. `cat >`
    to add a file, `python3 - <<'PYEOF'` heredocs to patch `.py`/`.json` files
    via string replacement, `pip install` for new deps, `bench` commands to
@@ -52,7 +52,7 @@ fighting host-shell quoting on complex inline commands.
 2. **Copy it in** (copy the file individually Ã¢â‚¬â€ a dir-copy won't refresh an
    existing file):
    ```
-   docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml cp ./sandbox/scripts/fix-<app>-<what>.sh bench:/tmp/scripts/fix-<app>-<what>.sh
+   docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml cp ./ops/scripts/fix-<app>-<what>.sh bench:/tmp/scripts/fix-<app>-<what>.sh
    ```
 3. **Run it**:
    ```
@@ -72,7 +72,7 @@ fighting host-shell quoting on complex inline commands.
    has hit version-specific breakage before (e.g. `Custom Script` â†’ `Client
    Script` rename, `jenv` hook key format, reportlab version vs Python
    version). A fix for one version doesn't automatically transfer.
-4. **Check the app source repos** under `./repos/` Ã¢â‚¬â€ a local clone or fork may
+4. **Check the app source repos** under `./apps/` Ã¢â‚¬â€ a local clone or fork may
    already contain a fixed version of the code you're fixing. You can
    `docker compose cp` a known-good file from it into the container rather
    than re-deriving the fix. `./docs/FACTS.md#upstream-sources` is the registry of known app
@@ -112,9 +112,9 @@ When you fix something, append the attempt to the matching topic file under
 (e.g. `install-log/barcode_shrdc.md`) or `install-log/process-and-infra.md`
 for non-app work Ã¢â‚¬â€ and add a one-line entry to `install-log/index.md`. If the
 fix is app-specific and would help a future install, note it in the relevant
-recipe under `./sandbox/recipes/`. If you learn a source URL for an app that
+recipe under `./ops/recipes/`. If you learn a source URL for an app that
 isn't in `./docs/FACTS.md#upstream-sources`, add a row there. If the fix is generic (would help any app on
-this version), it belongs in `./sandbox/scripts/lib/common.sh` or a shared
+this version), it belongs in `./ops/scripts/lib/common.sh` or a shared
 script Ã¢â‚¬â€ not a one-off.
 
 ## Ground rules

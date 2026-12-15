@@ -30,7 +30,7 @@ Demo data is **never created by default**. Do not generate, seed or plan it unle
 4. **ORM only.** No raw SQL. Use `frappe.get_doc(...).insert()/submit()`.
 5. **Commit and verify.** `frappe.db.commit()` at the end, then print/assert
    counts so a bad run is obvious.
-6. **Reversible.** Include a row for the seed in `Customisations.md` and a
+6. **Reversible.** Include a row for the seed in `docs/guides/Customisations.md` and a
    one-line rollback note (delete the prefixed docs / rerun the wipe section).
 
 ## Mandatory coverage (build the whole chain, linked)

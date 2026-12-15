@@ -1,6 +1,6 @@
 # Third-party and application licensing
 
-This inventory records the app sources vendored under `repos/`. Preserve each
+This inventory records the app sources vendored under `apps/`. Preserve each
 upstream license file with its source. A missing or conflicting license is not
 permission to redistribute; confirm rights with the owner before distributing
 those apps outside this project.

@@ -1,34 +1,31 @@
 # ---- secrets: never commit -------------------------------------------------
 .env
 **/.env
-sandbox/.env.fix
-shopify-setup/.env
+ops/.env.fix
+integrations/shopify/.env
 *.pem
 
 # ---- generated at build time (up.ps1 step 10 rebuilds the flow) -----------
-sandbox/node-red/flows.json
+integrations/node-red/flows.json
 # backups of the flow carry the baked ERPNext + Shopify tokens
-sandbox/node-red/*.bak
-sandbox/node-red/*.bak.*
+integrations/node-red/*.bak
+integrations/node-red/*.bak.*
 
 # ---- caches / logs --------------------------------------------------------
 __pycache__/
 *.pyc
 *.log
 .cache/
-sandbox/.cache/
+ops/.cache/
 Thumbs.db
-
-# ---- persistent DB datadir (bind-mounted, lives on the host disk) --------
-data/
 
 # ---- baked image artifact (large binary, not source) ----------------------
 comp_demo-bench-v16.tar
 
 # ---- frontend toolchain (only needed to recompile the SPA) ----------------
-scheduler/frontend/node_modules/
-scheduler/ui-tests/node_modules/
-scheduler/ui-tests/*.png
+apps/planner/frontend/node_modules/
+apps/planner/ui-tests/node_modules/
+apps/planner/ui-tests/*.png
 
 # ---- agent/harness session artifacts (never commit) -----------------------
 _session_extract/
@@ -41,7 +38,7 @@ _mb_app.sh
 _mb_app2.sh
 
 # ---- lowdefy runtime data (rebuilt on startup, not source) ------------------
-lowdefy/server/exceptions.db
+experiments/lowdefy/server/exceptions.db
 # container/compose backup files
 *.bak-*
 

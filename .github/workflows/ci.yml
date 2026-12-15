@@ -26,10 +26,10 @@ jobs:
             git status --porcelain
             exit 1
           fi
-      - name: Every app under repos/ must ship its hooks.py
+      - name: Every app under apps/ must ship its hooks.py
         run: |
           fail=0
-          for d in repos/*/; do
+          for d in apps/*/; do
             [ -d "$d" ] || continue
             app=$(basename "$d")
             [ -f "$d/.frappe-app" ] || continue     # only apps opt in
@@ -43,7 +43,7 @@ jobs:
         # Executable/config surface only. .github is excluded because the
         # workflow names the patterns it searches for, .opencode because its
         # agent permission globs are machine-bound by design, and
-        # bake/move-docker-admin.ps1 because it is a one-off host migration
+        # infra/docker/move-docker-admin.ps1 because it is a one-off host migration
         # helper whose whole job is moving THIS machine's Docker disk - it is
         # not an onboarding path. Prose docs still describe this machine and are
         # not onboarding blockers.
@@ -57,12 +57,21 @@ jobs:
             echo "::error::machine-specific path in the onboarding path"
             exit 1
           fi
-      - name: The retired sandbox/up.ps1 must not come back
+      - name: The pre-restructure top-level directories must not come back
         run: |
-          if [ -e sandbox/up.ps1 ]; then
-            echo "::error::sandbox/up.ps1 belonged to the retired erpnext-fix project (removed 2026-11-17)"
-            exit 1
-          fi
+          # 2026-12-15 repo restructure: sandbox/ setup/ bake/ repos/ scheduler/
+          # seed/ tools/ shopify-setup/ lowdefy/ scripts/ templates/ metabase/
+          # moved to ops/ infra/ apps/ integrations/ data/ experiments/
+          # .opencode/ (see AGENTS.md). sandbox/up.ps1 in particular belonged to
+          # the retired erpnext-fix project (removed 2026-11-17).
+          bad=0
+          for d in sandbox setup bake repos scheduler seed tools shopify-setup lowdefy scripts templates metabase; do
+            if [ -e "$d" ]; then
+              echo "::error::$d/ is a retired top-level directory - it moved during the 2026-12-15 restructure"
+              bad=1
+            fi
+          done
+          exit $bad
 
   # ---------------------------------------------------------------------------
   # Cheap static validation, no Docker daemon needed beyond compose config.
@@ -92,14 +101,13 @@ jobs:
       - name: Shell scripts pass shellcheck
         uses: ludeeus/action-shellcheck@2.0.0
         with:
-          # The sandbox scripts predate this CI and carry legacy warnings.
+          # The ops scripts predate this CI and carry legacy warnings.
           # Errors only: a real bug still fails the build, style noise does not.
           severity: error
-          scandir: ./sandbox/scripts
+          scandir: ./ops/scripts
       - name: Python sources compile
         run: |
-          python -m compileall -q repos/seed 2>/dev/null || true
-          for app in repos/*/; do
+          for app in apps/*/; do
             python -m compileall -q "$app" || exit 1
           done
       - name: Barcode app templates are not empty
@@ -109,7 +117,7 @@ jobs:
           fail=0
           while IFS= read -r f; do
             if [ ! -s "$f" ]; then echo "::error file=$f::empty template"; fail=1; fi
-          done < <(find repos/barcode-shrdc-v16-fixed -path '*item_qr*' \( -name '*.html' -o -name '*.css' \))
+          done < <(find apps/barcode -path '*item_qr*' \( -name '*.html' -o -name '*.css' \))
           exit $fail
 
   # ---------------------------------------------------------------------------
@@ -130,7 +138,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - name: Read the pinned base image
         # versions.env is the single source of truth. ERPNEXT_BASE has no
-        # default in bake/bench.Dockerfile, so omitting the build-arg made the
+        # default in infra/docker/bench.Dockerfile, so omitting the build-arg made the
         # image build fail with a blank FROM (never surfaced: this job was
         # always skipped behind the two failing prerequisite jobs).
         run: |
@@ -144,7 +152,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: bake/bench.Dockerfile
+          file: infra/docker/bench.Dockerfile
           build-args: ERPNEXT_BASE=${{ env.ERPNEXT_BASE }}
           push: false
           load: true

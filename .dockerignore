@@ -2,7 +2,7 @@
 # Without this file the daemon receives the 1.4 GB bench tarball, the whole
 # .git history and every node_modules tree on each `docker compose build`.
 
-# baked image artefact (large binary, rebuilt from bake/bench.Dockerfile)
+# baked image artefact (large binary, rebuilt from infra/docker/bench.Dockerfile)
 comp_demo-bench-v16.tar
 *.tar
 *.tar.gz
@@ -16,15 +16,15 @@ comp_demo-bench-v16.tar
 
 # dependencies rebuilt inside the image / by bench build
 **/node_modules
-scheduler/frontend/node_modules
-scheduler/ui-tests/node_modules
+apps/planner/frontend/node_modules
+apps/planner/ui-tests/node_modules
 
 # runtime + logs
 **/*.log
 .cache
 data
 _session_extract
-lowdefy/server/exceptions.db
+experiments/lowdefy/server/exceptions.db
 
 # secrets never enter the build context
 .env
@@ -38,5 +38,5 @@ docs
 **/*.png
 
 # app sources carry icons/images that are used at runtime - keep them
-!repos/**
-!repos/**/*.png
+!apps/**
+!apps/**/*.png
