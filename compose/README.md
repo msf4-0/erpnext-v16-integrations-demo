@@ -12,6 +12,7 @@ besides the core.
 | `shopify-bridge.yml` | Shopify <-> ERPNext bridge (port 1880) | `node-red` |
 | `metabase.yml` | BI / analytics dashboard (port 3005) | `metabase` |
 | `webhook-sink.yml` | tunnel-free webhook receiver (port 8088) | `webhook-sink` |
+| `apps-barcode.yml`, `apps-shopify.yml`, `apps-item-tracking.yml`, `apps-metabase-integration.yml`, `apps-my-invois.yml` | per-app image-bake selectors (`BENCH_APPS_*` build args merged into `bench`) | *(none - they deepen the core `bench` service)* |
 | `full.yml` | `include:` core + all fragments | everything |
 
 ## How to run
@@ -54,6 +55,37 @@ file's own directory. So inside `compose/*.yml`, `../apps/planner` means
 `<repo>/apps/planner`. The core `docker-compose.yml` keeps plain repo-root
 paths (`./data/seeds`, build context `.`) because it lives at the root - those
 resolve correctly both when it is the main file and when it is included.
+
+## Controlling which apps get baked into the bench image
+
+The five `apps-*.yml` fragments deep-merge one `BENCH_APPS_*` build arg each
+into the core `bench` service, and `docker-compose.yml` carries the master
+`BENCH_APPS` arg. At build time `infra/docker/select-apps.sh` resolves them
+into the actual app set:
+
+| `.env` setting | Image contents |
+| --- | --- |
+| nothing set (default) | ALL vendored apps (backwards compatible) |
+| `BENCH_APPS=none` | core only: frappe + erpnext |
+| `BENCH_APPS="barcode_shrdc my_invois"` | exactly those apps (master wins) |
+| any `BENCH_APPS_*=1` | selection mode: only the enabled apps |
+
+The resolved install list is baked to `/usr/local/bin/comp-demo-apps.list`
+inside the image; `install-all-apps.sh`, `install-apps-linux.sh` and
+`verify-deployment.sh` all read it (with a hardcoded fallback for images
+published before the list existed). Unit tests: `bash tests/test-select-apps.sh`.
+
+Two consequences to know before running a reduced image:
+
+- `setup.ps1` / `setup-linux.sh` / `up*.ps1` / `up-linux.sh` assume the FULL
+  app set and its demo data (barcode workspaces, render deps, tokens). For a
+  reduced image use the list-aware tools: `install-apps-linux.sh`,
+  `docker compose exec bench bash /usr/local/bin/install-all-apps.sh`,
+  `ops/scripts/verify-deployment.sh`.
+- Restoring the full demo dump onto a core-only image converges on its own:
+  the dump's `tabInstalled Application` lists every custom app, but with only
+  frappe + erpnext in `sites/apps.txt` the first `bench migrate` removes the
+  orphaned DocTypes/Workspaces. That is Frappe's standard cleanup, not a bug.
 
 ## Gotchas
 

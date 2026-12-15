@@ -89,6 +89,13 @@ Skills live in `.opencode/skills/` (interview, doctype-builder, production-workf
 - **The DB lives in the `db_data` named volume** mounted at `/var/lib/mysql` and persists across container and Docker restarts. `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml down -v` deletes it; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Frappe Flow needs its daemon.** `docker exec comp_demo-bench-1 bash -lc 'cd /home/frappe/frappe-bench && bench flow-server status'` must say `running`; if it says `not running`, read `logs/flow-server-boot.log` and `logs/flow-server.log`. The bench `command:` starts it on every boot, and the image must bake `procps` because the daemon lifecycle shells out to `ps`. Manual recovery: `... bench flow-server setup`.
 - Verification is **REST-based** (`/api/resource/...`), not UI-based. Never treat a returned UI action as proof of change.
+- **Bench image app selection**: `BENCH_APPS=none` (or `BENCH_APPS="<apps>"`,
+  or per-app `BENCH_APPS_*` keys) in `.env` controls which custom apps get
+  baked (`infra/docker/select-apps.sh`, resolved install list at
+  `/usr/local/bin/comp-demo-apps.list`). Default = all apps. The list-aware
+  tools (`install-apps-linux.sh`, `install-all-apps.sh`, `verify-deployment.sh`)
+  follow the selection; `setup*`/`up*` launchers assume the full stack.
+  Test: `bash tests/test-select-apps.sh`.
 - Never run destructive flows (`down -v`, cancel/delete/submit financial docs) without explicit confirmation.
 - The native Linux workflows (`up-linux.sh`, `setup-linux.sh`, and
   `install-apps-linux.sh`) use Bash and do not require `pwsh`.

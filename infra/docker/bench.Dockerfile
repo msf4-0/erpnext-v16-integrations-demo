@@ -15,11 +15,60 @@
 #         (from the repository root; reads ERPNEXT_BASE from versions.env)
 #   or:   docker build -f infra/docker/bench.Dockerfile \
 #           --build-arg ERPNEXT_BASE=frappe/erpnext:v16.61.0 -t comp_demo-bench:v16 .
+#
+# App selection (see infra/docker/select-apps.sh for the full rules):
+#   BENCH_APPS=none                    -> core-only image (frappe + erpnext, no customs)
+#   BENCH_APPS="barcode_shrdc my_invois" -> exactly those custom apps
+#   (unset)                            -> ALL vendored apps (backwards-compatible default)
+#   Per-app keys BENCH_APPS_BARCODE / _SHOPIFY / _ITEM_TRACKING /
+#   _METABASE_INTEGRATION / _MY_INVOIS select individual apps when BENCH_APPS
+#   is unset. The resolved install list is baked to
+#   /usr/local/bin/comp-demo-apps.list for the installer and converge scripts.
 
 ARG ERPNEXT_BASE
 FROM ${ERPNEXT_BASE}
 
 USER root
+
+# App-selection build args (consumed by /tmp/select-apps.sh below; declared
+# here, after FROM, because they do not affect the base image choice).
+ARG BENCH_APPS=""
+ARG BENCH_APPS_BARCODE=""
+ARG BENCH_APPS_SHOPIFY=""
+ARG BENCH_APPS_ITEM_TRACKING=""
+ARG BENCH_APPS_METABASE_INTEGRATION=""
+ARG BENCH_APPS_MY_INVOIS=""
+
+# ---------------------------------------------------------------------------
+# Stage infra/docker/apps.lock and ONLY each app's requirements.txt FIRST,
+# then resolve the app selection. Running the resolver before the slow apt/pip
+# layers means a bad selection fails the build in seconds, not after half an
+# hour. Each requirements.txt is normalized later (strip CR and UTF-8 BOM,
+# drop blank/comment lines) so empty or BOM-only files don't trip pip.
+# ---------------------------------------------------------------------------
+COPY --chown=frappe:frappe infra/docker/apps.lock /tmp/apps.lock
+COPY --chown=frappe:frappe \
+    apps/barcode/requirements.txt \
+    /tmp/app-reqs/barcode_shrdc/requirements.txt
+COPY --chown=frappe:frappe \
+    apps/shopify/requirements.txt \
+    /tmp/app-reqs/shopify/requirements.txt
+COPY --chown=frappe:frappe \
+    apps/item-tracking/requirements.txt \
+    /tmp/app-reqs/item_tracking/requirements.txt
+COPY --chown=frappe:frappe \
+    apps/metabase-integration/requirements.txt \
+    /tmp/app-reqs/metabase_integration/requirements.txt
+COPY --chown=frappe:frappe \
+    apps/my-invois/requirements.txt \
+    /tmp/app-reqs/my_invois/requirements.txt
+
+# Rewrite apps.lock to the selected apps and bake the resolved install list
+# (frappe + erpnext first, then the selected customs) to
+# /usr/local/bin/comp-demo-apps.list. Requirements of excluded apps are
+# pruned as well, so the pip layer below never installs their dependencies.
+COPY infra/docker/select-apps.sh /tmp/select-apps.sh
+RUN /tmp/select-apps.sh
 
 # ---------------------------------------------------------------------------
 # Native + Python deps for server-side barcode/QR rasterisation, plus redis
@@ -39,37 +88,20 @@ RUN apt-get update -qq \
 
 WORKDIR /home/frappe/frappe-bench
 
-# ---------------------------------------------------------------------------
-# Stage infra/docker/apps.lock and ONLY each app's requirements.txt before copying
-# full app sources so editing `.py`/`.js`/`.json` files inside an app does not
-# invalidate the pip dependency layers. Each requirements.txt is normalized
-# (strip CR and UTF-8 BOM, drop blank/comment lines) so empty or BOM-only
-# files don't trip pip.
-# ---------------------------------------------------------------------------
-COPY --chown=frappe:frappe infra/docker/apps.lock /tmp/apps.lock
-COPY --chown=frappe:frappe \
-    apps/barcode/requirements.txt \
-    /tmp/app-reqs/barcode_shrdc/requirements.txt
-COPY --chown=frappe:frappe \
-    apps/shopify/requirements.txt \
-    /tmp/app-reqs/shopify/requirements.txt
-COPY --chown=frappe:frappe \
-    apps/item-tracking/requirements.txt \
-    /tmp/app-reqs/item_tracking/requirements.txt
-COPY --chown=frappe:frappe \
-    apps/metabase-integration/requirements.txt \
-    /tmp/app-reqs/metabase_integration/requirements.txt
-COPY --chown=frappe:frappe \
-    apps/my-invois/requirements.txt \
-    /tmp/app-reqs/my_invois/requirements.txt
-
 # Server-side rasterisation + QR libs and per-app requirements into the bench
 # venv using a BuildKit pip cache mount so rebuilds reuse downloaded wheels.
-# A failing requirements file fails the build: a half-installed app is
-# exactly the "Module import failed" class of bug this image exists to avoid.
-# `--no-deps` is NOT used - transitive deps are wanted here.
+# The rasterisation trio is only needed by the barcode / item-tracking apps,
+# so it is gated on the resolver's output: a core-only or unrelated build
+# skips ~40 MB of wheels. A failing requirements file fails the build: a
+# half-installed app is exactly the "Module import failed" class of bug this
+# image exists to avoid. `--no-deps` is NOT used - transitive deps are wanted.
 RUN --mount=type=cache,target=/root/.cache/pip \
-    /home/frappe/frappe-bench/env/bin/pip install reportlab qrcode pillow \
+    if grep -qx -e barcode_shrdc -e item_tracking /usr/local/bin/comp-demo-apps.list; then \
+        echo "== barcode/item_tracking selected - installing reportlab qrcode pillow =="; \
+        /home/frappe/frappe-bench/env/bin/pip install reportlab qrcode pillow; \
+    else \
+        echo "== no barcode/item_tracking selected - skipping reportlab qrcode pillow =="; \
+    fi \
     && for req in /tmp/app-reqs/*/requirements.txt; do \
         [ -f "$req" ] || continue; \
         cleaned=$(tr -d '\r' < "$req" | sed -e 's/^\xef\xbb\xbf//' -e '/^[[:space:]]*$/d' -e '/^[[:space:]]*#/d'); \
@@ -108,7 +140,7 @@ RUN set -eu; \
         mv "/tmp/app-src/$src_dir" "apps/$app"; \
         count=$((count + 1)); \
     done < /tmp/apps.lock; \
-    [ "$count" -gt 0 ] || { echo "BUILD ERROR: /tmp/apps.lock has no app entries" >&2; exit 1; }; \
+    echo "app placement: $count custom app(s) placed (0 is valid: core-only build)"; \
     rm -rf /tmp/app-src
 
 # The canonical first-time installer is baked in so the `seed` one-shot service
@@ -290,7 +322,7 @@ if failed:
     sys.exit(1)
 PY
 
-RUN rm -f /tmp/apps.lock
+RUN rm -f /tmp/apps.lock /tmp/select-apps.sh
 
 # The running stack runs `sleep infinity` and drives the bench via `exec`. Keep
 # that contract so up.ps1's `Invoke-Bench` helpers work unchanged.

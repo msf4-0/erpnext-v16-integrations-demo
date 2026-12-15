@@ -15,7 +15,7 @@
 #   1. compose config renders (env files present and consistent)
 #   2. bench + db containers are running
 #   3. site exists and `bench --site <site> version` works
-#   4. `bench --site <site> list-apps` contains all 7 apps exactly once
+#   4. `bench --site <site> list-apps` contains every baked app exactly once
 #   5. every app module imports in the bench venv
 #   5b. the scheduler is enabled (System Settings.enable_scheduler)
 #   6. /api/method/ping answers over HTTP through the published port
@@ -58,7 +58,14 @@ SITE="${SITE:-frontend}"
 [ -n "${ERPNEXT_PORT:-}" ] || PORT="$(awk -F= '$1=="ERPNEXT_PORT"{print $2; exit}' .env 2>/dev/null)"
 PORT="${PORT:-8000}"
 
-APPS="frappe erpnext barcode_shrdc shopify item_tracking metabase_integration my_invois"
+# The expected app set is whatever the bench image was BUILT with: the image
+# bakes /usr/local/bin/comp-demo-apps.list (written by infra/docker/select-apps.sh
+# from the BENCH_APPS* build args), so a core-only image verifies as exactly
+# frappe + erpnext. Images published before the list existed fall back to the
+# classic seven-app list.
+APPS="$(compose exec -T bench cat /usr/local/bin/comp-demo-apps.list 2>/dev/null \
+    | tr -d '\r' | sed -e '/^[[:space:]]*$/d' | tr '\n' ' ' | sed 's/ $//')"
+[ -n "$APPS" ] || APPS="frappe erpnext barcode_shrdc shopify item_tracking metabase_integration my_invois"
 
 fails=0
 ok()   { echo "PASS  $*"; }
@@ -137,7 +144,7 @@ else
         if [ "$n" -gt 1 ]; then bad "$app is installed $n times"; fi
     done
     if [ -z "$missing" ]; then
-        ok "all 7 apps installed exactly once (tabInstalled Application)"
+        ok "all baked apps installed exactly once (tabInstalled Application):$APPS"
     else
         bad "apps missing from tabInstalled Application:$missing"
     fi
@@ -148,7 +155,7 @@ if [ -n "$(printf '%s' "$listapps" | tr -d '[:space:]')" ]; then
 fi
 
 if printf '%s' "$bench_out" | grep -qE '^IMPORT_FAILURES 0$'; then
-    ok "all 7 app modules import in the bench venv"
+    ok "all baked app modules import in the bench venv"
 else
     bad "one or more app modules failed to import"
     printf '%s' "$bench_out" | grep -E '^(bad|IMPORT_FAILURES)' | sed 's/^/      /'

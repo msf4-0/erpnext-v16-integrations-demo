@@ -25,3 +25,10 @@ include:
   - shopify-bridge.yml
   - metabase.yml
   - webhook-sink.yml
+  # Per-app image-bake selectors: each deep-merges one BENCH_APPS_* build arg
+  # into the core bench service (see infra/docker/select-apps.sh for semantics).
+  - apps-barcode.yml
+  - apps-shopify.yml
+  - apps-item-tracking.yml
+  - apps-metabase-integration.yml
+  - apps-my-invois.yml

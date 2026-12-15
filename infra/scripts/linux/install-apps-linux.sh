@@ -8,9 +8,14 @@ if [[ "${1:-}" == "--help" ]]; then
   cat <<'HELP'
 Usage: ./install-apps-linux.sh
 
-Install the bundled custom apps into an already-provisioned comp_demo site:
-barcode_shrdc, shopify, item_tracking, metabase_integration,
-my_invois. Run ./up-linux.sh first (up-linux.sh already installs these, so this
+Install the custom apps that are BAKED INTO the bench image into an
+already-provisioned comp_demo site. The set comes from the image's baked list
+(/usr/local/bin/comp-demo-apps.list, written by infra/docker/select-apps.sh
+from the BENCH_APPS* build args): a full image installs barcode_shrdc, shopify,
+item_tracking, metabase_integration, my_invois; a core-only image
+(BENCH_APPS=none) installs nothing and exits 0. Images published before the
+baked list existed fall back to the classic five-app set.
+Run ./up-linux.sh first (up-linux.sh already installs these, so this
 script is only useful for re-running the installer by hand).
 For a one-shot install of every app use the image-baked canonical installer:
   docker compose -p comp_demo --env-file .env --env-file versions.env \
@@ -71,7 +76,22 @@ if ! compose exec -T -e "SITE_NAME=$SITE_NAME" bench \
   exit 1
 fi
 
-apps=(barcode_shrdc shopify item_tracking metabase_integration my_invois)
+# The app set is whatever the image was built with: read the list baked by
+# infra/docker/select-apps.sh and drop frappe/erpnext (base image, never
+# reinstalled here). A missing/empty list file means an image published before
+# the list existed -> fall back to the classic five custom apps.
+baked_list="$(compose exec -T bench cat /usr/local/bin/comp-demo-apps.list 2>/dev/null || true)"
+if [[ -n "$baked_list" ]]; then
+  mapfile -t apps < <(printf '%s\n' "$baked_list" | tr -d '\r' \
+    | grep -vE '^[[:space:]]*$' | grep -vE '^(frappe|erpnext)$')
+else
+  apps=(barcode_shrdc shopify item_tracking metabase_integration my_invois)
+fi
+if (( ${#apps[@]} == 0 )); then
+  echo "This image is core-only (no custom apps baked) - nothing to install."
+  exit 0
+fi
+echo "Apps baked into this image: ${apps[*]}"
 for app in "${apps[@]}"; do
   if ! compose exec -T bench test -d "/home/frappe/frappe-bench/apps/$app"; then
     echo "ERROR: mounted app source '$app' is missing from the bench container." >&2
@@ -89,8 +109,12 @@ for recipe in barcode_shrdc item_tracking; do
 done
 compose exec -T -u root bench chown -R frappe:frappe "$stage_dir"
 
-echo "Preparing barcode rendering dependencies..."
-compose exec -T -u root bench bash "$stage_dir/fix-barcode-v16-renderdeps.sh"
+# The render-deps fixer hard-fails its barcode probe, so only run it when a
+# barcode/tracking app is actually baked into the image.
+if printf '%s\n' "${apps[@]}" | grep -qxE 'barcode_shrdc|item_tracking'; then
+  echo "Preparing barcode rendering dependencies..."
+  compose exec -T -u root bench bash "$stage_dir/fix-barcode-v16-renderdeps.sh"
+fi
 
 for app in "${apps[@]}"; do
   recipe=""

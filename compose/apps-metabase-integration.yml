@@ -1,0 +1,11 @@
+# compose/apps-metabase-integration.yml - opt-in fragment: bake
+# metabase_integration into the image.
+#
+# Included by full.yml; deep-merges into the core bench service's build args.
+# See compose/apps-barcode.yml for the full selection semantics.
+
+services:
+  bench:
+    build:
+      args:
+        BENCH_APPS_METABASE_INTEGRATION: ${BENCH_APPS_METABASE_INTEGRATION:-}

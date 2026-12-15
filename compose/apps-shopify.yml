@@ -1,0 +1,10 @@
+# compose/apps-shopify.yml - opt-in fragment: bake the shopify app into the image.
+#
+# Included by full.yml; deep-merges into the core bench service's build args.
+# See compose/apps-barcode.yml for the full selection semantics.
+
+services:
+  bench:
+    build:
+      args:
+        BENCH_APPS_SHOPIFY: ${BENCH_APPS_SHOPIFY:-}

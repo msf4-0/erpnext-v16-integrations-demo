@@ -88,6 +88,12 @@ jobs:
         run: |
           docker compose --env-file .env.example --env-file versions.env -f docker-compose.yml config -q
           docker compose --env-file .env.example --env-file versions.env -f compose/full.yml config -q
+      - name: App-selection resolver unit tests
+        # infra/docker/select-apps.sh decides WHICH custom apps get baked into
+        # the bench image (BENCH_APPS / per-app BENCH_APPS_* keys). A silent
+        # regression here ships an image missing apps; the matrix test runs
+        # without Docker.
+        run: bash tests/test-select-apps.sh
       - name: PowerShell scripts parse
         shell: pwsh
         run: |

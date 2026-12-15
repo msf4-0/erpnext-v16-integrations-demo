@@ -10,9 +10,13 @@
 # Runs INSIDE the bench container, from anywhere (it cd's to the bench root).
 #
 # What it guarantees:
-#   * all seven apps end up installed on the site
-#   * correct dependency order (frappe -> erpnext -> barcode_shrdc -> shopify
-#     -> item_tracking -> metabase_integration -> my_invois)
+#   * every app the image was BUILT with ends up installed on the site. The
+#     list comes from /usr/local/bin/comp-demo-apps.list (baked by
+#     infra/docker/select-apps.sh from the BENCH_APPS* build args), so a
+#     core-only image installs frappe + erpnext and nothing else, and a full
+#     image installs all seven apps - in dependency order (frappe -> erpnext
+#     -> barcode_shrdc -> shopify -> item_tracking -> metabase_integration ->
+#     my_invois).
 #   * no app is installed twice (the DB is checked first; re-runs are cheap)
 #   * a missing app source or a failed install FAILS LOUDLY (exit 1) instead of
 #     being skipped, unless ALLOW_PARTIAL=1 is set explicitly
@@ -26,6 +30,10 @@
 #   ALLOW_PARTIAL=1   downgrade install failures to warnings (NOT for
 #                     acceptance testing - the clean-machine test requires 0)
 #   INSTALL_APPS      override the full ordered app list
+#   APPS_LIST_FILE    baked list file to read (default:
+#                     /usr/local/bin/comp-demo-apps.list; images published
+#                     before the list existed fall back to the hardcoded
+#                     seven-app list)
 # ---------------------------------------------------------------------------
 set -uo pipefail
 
@@ -33,7 +41,31 @@ BENCH_DIR="${BENCH_DIR:-/home/frappe/frappe-bench}"
 SITE="${SITE_NAME:-frontend}"
 SKIP_APPS="${SKIP_APPS:-}"
 ALLOW_PARTIAL="${ALLOW_PARTIAL:-0}"
-APPS="${INSTALL_APPS:-frappe erpnext barcode_shrdc shopify item_tracking metabase_integration my_invois}"
+APPS_LIST_FILE="${APPS_LIST_FILE:-/usr/local/bin/comp-demo-apps.list}"
+
+# App list resolution: INSTALL_APPS env wins; else the list baked into the
+# image (reflects the build-time BENCH_APPS* selection); else the hardcoded
+# seven-app list, which keeps pre-list images (ghcr.io .../comp-demo-bench:v16)
+# working. An EXISTING but empty list file is a build bug, not a signal to
+# fall back - fail loudly instead of silently installing the wrong set.
+resolve_apps() {
+    if [ -n "${INSTALL_APPS:-}" ]; then
+        printf '%s' "$INSTALL_APPS"
+        return 0
+    fi
+    if [ -f "$APPS_LIST_FILE" ]; then
+        local list
+        list="$(tr -d '\r' < "$APPS_LIST_FILE" | sed -e 's/[[:space:]]*$//' -e '/^$/d' | tr '\n' ' ' | sed 's/ $//')"
+        if [ -z "$list" ]; then
+            echo "ERROR: $APPS_LIST_FILE exists but is empty - the image build did not resolve a valid app selection." >&2
+            return 1
+        fi
+        printf '%s' "$list"
+        return 0
+    fi
+    printf '%s' "frappe erpnext barcode_shrdc shopify item_tracking metabase_integration my_invois"
+}
+APPS="$(resolve_apps)" || exit 1
 
 cd "$BENCH_DIR" || { echo "ERROR: bench dir $BENCH_DIR not found" >&2; exit 1; }
 

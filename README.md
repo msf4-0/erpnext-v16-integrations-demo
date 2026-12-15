@@ -155,6 +155,17 @@ report, and `up.ps1` exits non-zero when an advertised feature is missing.
 
 All secrets live in `.env` (git-ignored). The repo ships `.env.example` with `__FILL_ME__` placeholders; on a fresh clone `setup.ps1` creates `.env` from it and prompts for the missing Shopify credentials. See section 9 for exactly which keys go where.
 
+### 4a. Choosing which custom apps get baked into the image
+
+By default the bench image bakes **every** vendored app. To bake a subset (or
+a core-only image), set `BENCH_APPS=none` / `BENCH_APPS="<app> <app>"` or the
+per-app `BENCH_APPS_*` keys in `.env`, then rebuild. The list-aware tools
+(`install-apps-linux.sh`, the image-baked `install-all-apps.sh`,
+`verify-deployment.sh`) follow the selection automatically; the full
+converge launchers (`up*.ps1`, `up-linux.sh`, `setup*`) assume the full demo
+stack. Details: [`compose/README.md`](compose/README.md) and
+[`infra/docker/README.md`](infra/docker/README.md).
+
 ## 5. What setup.ps1 does (10 steps)
 
 1. **Preflight** — Docker engine, Python, compose file, project files.

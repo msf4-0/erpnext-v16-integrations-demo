@@ -30,10 +30,33 @@ docker compose --env-file .env --env-file versions.env build bench
 docker compose --env-file .env --env-file versions.env up -d
 ```
 
-> The image bakes the **code** (frappe + erpnext v16 + barcode_shrdc + shopify +
-> eu_einvoice + render deps). It does **not** bake the live site **data** (the DB)
-> — a fresh clone starts with an empty site. See Track 2 for making the data
-> portable. Secrets stay in `.env` (gitignored); the image never embeds them.
+> The image bakes the **code** (frappe + erpnext v16 + the custom apps
+> selected by `BENCH_APPS` — see below — + render deps). It does **not** bake
+> the live site **data** (the DB) — a fresh clone starts with an empty site.
+> See Track 2 for making the data portable. Secrets stay in `.env`
+> (gitignored); the image never embeds them.
+
+## App selection — which customs get baked (`BENCH_APPS`)
+
+`select-apps.sh` (COPY'd into the image, run right after `apps.lock` is
+staged) rewrites the lock to the selected apps and records the resolved
+install list at `/usr/local/bin/comp-demo-apps.list`. Every later build step
+(staged requirements, app placement, the source guard, `.pth` files,
+`sites/apps.txt`, asset symlinks, the import smoke test) follows the rewritten
+lock, and the reportlab/qrcode/pillow layer is skipped entirely when neither
+barcode_shrdc nor item_tracking is selected.
+
+| Build arg(s) | Result |
+| --- | --- |
+| none set (default) | every app in `apps.lock` (backwards compatible) |
+| `BENCH_APPS=none` | core-only image: frappe + erpnext |
+| `BENCH_APPS="barcode_shrdc my_invois"` | exactly those (space-separated frappe app names; unknown names fail the build) |
+| any `BENCH_APPS_BARCODE` / `_SHOPIFY` / `_ITEM_TRACKING` / `_METABASE_INTEGRATION` / `_MY_INVOIS` non-empty | selection mode: only the enabled apps (`0`/`false`/`no` exclude; unset skips) |
+
+The master `BENCH_APPS` wins over every per-app key. Compose wiring:
+`docker-compose.yml` passes the master arg; `compose/apps-*.yml` (included by
+`compose/full.yml`) pass the per-app args. Behaviour matrix:
+`bash tests/test-select-apps.sh` (runs in CI, no Docker needed).
 
 ## Track 1 — bake the CODE (safe, high value)
 
