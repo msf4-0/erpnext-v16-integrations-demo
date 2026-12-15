@@ -105,7 +105,7 @@ skipped. `COMPOSE_PROJECT_NAME` is what keeps the run off the live project — t
 launcher now honours it.
 
 **PASS:** `bash -n infra/scripts/linux/up-linux.sh` exits 0 and
-`docker compose --env-file .env --env-file versions.env -f docker-compose.yml config -q`
+`docker compose --env-file .env --env-file versions.env -f compose/full.yml config -q`
 exits 0 (the launcher runs the same validation itself).
 
 ---

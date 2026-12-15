@@ -102,7 +102,7 @@ PROJECT="${PROJECT:-comp_demo}"
 
 compose() {
   docker compose -p "$PROJECT" --env-file .env --env-file versions.env \
-    -f docker-compose.yml "$@"
+    -f compose/full.yml "$@"
 }
 
 echo "Project '$PROJECT': building the bench image (25-40 min on a cold machine)..."

@@ -29,13 +29,13 @@ function Step([string]$m) { Write-Host "`n=== $m ===" -ForegroundColor Cyan }
 function Pass([string]$m) { Write-Host "  PASS  $m" -ForegroundColor Green }
 function Fail([string]$m) { Write-Host "  FAIL  $m" -ForegroundColor Red; $script:fail++ }
 
-# Both env files are required: docker-compose.yml guards ERPNEXT_BASE, MARIADB,
+# Both env files are required: the stack guards ERPNEXT_BASE, MARIADB,
 # NODE_RED and METABASE with :? so a bare `docker compose` cannot even parse it.
 $composeArgs = @(
     'compose', '-p', $Project,
     '--env-file', (Join-Path $WorkDir '.env'),
     '--env-file', (Join-Path $WorkDir 'versions.env'),
-    '-f', (Join-Path $WorkDir 'docker-compose.yml')
+    '-f', (Join-Path $WorkDir 'compose/full.yml')
 )
 
 Step "0  fresh clone into $WorkDir"

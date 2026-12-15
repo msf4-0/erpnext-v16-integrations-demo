@@ -7,7 +7,7 @@
 #      network (host `db`, port 3306)
 #
 # Run from the repo root after creating and starting the Metabase service:
-# `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml create metabase`
+# `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml create metabase`
 # Run from the host after `docker compose up -d metabase`:
 #   powershell -File .\infra\scripts\windows\metabase-seed.ps1
 #

@@ -224,7 +224,8 @@ Equivalent manual commands:
 
 ```bash
 # Every compose command in this document needs BOTH env files.
-# docker-compose.yml guards ERPNEXT_BASE, MARIADB, NODE_RED and METABASE with
+# The compose files (docker-compose.yml + compose/ fragments) guard
+# ERPNEXT_BASE, MARIADB, NODE_RED and METABASE with
 # `:?` and refuses to parse without them ("Load versions.env before starting
 # Compose"). `docker compose exec` happens to work without them; up/create/
 # build/stop/ps do not.
@@ -313,7 +314,7 @@ this host are not obvious and cost real debugging time:
 `Created`. The launcher therefore splits the two steps:
 
 ```powershell
-docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml create
+docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml create
 docker start comp_demo-db-1 comp_demo-redis-cache-1 comp_demo-redis-queue-1 comp_demo-bench-1
 ```
 

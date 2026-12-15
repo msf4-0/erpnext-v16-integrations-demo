@@ -1,0 +1,27 @@
+# compose/full.yml - the everything experience.
+#
+# Compose `include:` pulls in the core stack (docker-compose.yml at the repo
+# root) plus every opt-in fragment, as one project (`comp_demo`). Include
+# entries resolve against THIS file's directory (compose/), which is why the
+# core reference is `../docker-compose.yml`.
+#
+#   docker compose -f compose/full.yml config          # render the full model
+#   docker compose -f compose/full.yml ps              # status of everything
+#
+# The launchers (up.ps1, setup.ps1, start.ps1, up-linux.sh, setup-linux.sh,
+# verify-deployment.sh, verify-clean-clone.ps1) all target this file, so the
+# normal bring-up flow gives the full stack unchanged.
+#
+# For a CORE-ONLY stack (ERPNext without planner / Node-RED / Metabase /
+# webhook-sink) use docker-compose.yml directly - see compose/README.md.
+
+name: comp_demo
+
+include:
+  # Core: db, redis-cache, redis-queue, bench, seed + bench_sites/db_data volumes.
+  - ../docker-compose.yml
+  # Opt-in fragments (paths inside them resolve against compose/).
+  - planner.yml
+  - shopify-bridge.yml
+  - metabase.yml
+  - webhook-sink.yml

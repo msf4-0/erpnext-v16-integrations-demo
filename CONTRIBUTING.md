@@ -74,7 +74,7 @@ Types in use: `feat`, `fix`, `docs`, `ci`, `chore`. Scope examples: `dist`,
 | `infra/scripts/windows/start.ps1` | newcomer entry point (pull → seed → start → wire) |
 | `infra/scripts/windows/setup.ps1` (root `setup.ps1` forwarder) | convergence + verification (10 steps, idempotent) |
 | `infra/scripts/windows/up.ps1` (root `up.ps1` forwarder) | rebuild path, calls `pull-bench` before `compose create` |
-| `docker-compose.yml` | the whole stack; `name: comp_demo` |
+| `docker-compose.yml` + `compose/` | core stack + opt-in fragments; `compose/full.yml` is the whole stack; `name: comp_demo` |
 | `infra/docker/bench.Dockerfile` | the 3 GB bench image |
 | `apps/<app>` | app sources baked into (or installed from) the image |
 | `data/seeds/` | demo database dump and the one-shot seeder |

@@ -8,6 +8,13 @@ project (`comp_demo`), one build command, everything included: barcode/QR item
 tracking, e-invoicing, drag-and-drop production planning, Shopify ↔ ERPNext via
 Node-RED, plus the **erpnext-planner** and module-* agents used to build it.
 
+The stack is split at the Compose level: `docker-compose.yml` is the standalone
+ERPNext core (db + redis + bench + seeder), every integration is an opt-in
+fragment under `compose/`, and `compose/full.yml` includes them all - that is
+what the launchers target, so the normal flow is unchanged. Running
+`docker-compose.yml` alone gives a core-only stack (no planner / Node-RED /
+Metabase / webhook-sink services); see [`compose/README.md`](compose/README.md).
+
 ## Build & run (from the repository root)
 
 ```powershell
@@ -40,9 +47,9 @@ verifies the services. Use `--full` to delegate a rebuild to `up-linux.sh`;
 Full build ≈ 25–35 min. Status/down/logs (also usable directly):
 
 ```powershell
-docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml ps
-docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml down      # stop, keep volumes
-docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml down -v   # WIPE the site and named volumes
+docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml ps
+docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml down      # stop, keep volumes
+docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml down -v   # WIPE the site and named volumes
 ```
 
 ## Endpoints
@@ -79,7 +86,7 @@ Skills live in `.opencode/skills/` (interview, doctype-builder, production-workf
 ## Gotchas
 
 - **On the original Windows Docker Desktop host, `docker compose up -d` HANGS.** The Windows launcher uses `create` + `start`; Linux uses `docker compose up -d`.
-- **The DB lives in the `db_data` named volume** mounted at `/var/lib/mysql` and persists across container and Docker restarts. `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml down -v` deletes it; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- **The DB lives in the `db_data` named volume** mounted at `/var/lib/mysql` and persists across container and Docker restarts. `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml down -v` deletes it; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Frappe Flow needs its daemon.** `docker exec comp_demo-bench-1 bash -lc 'cd /home/frappe/frappe-bench && bench flow-server status'` must say `running`; if it says `not running`, read `logs/flow-server-boot.log` and `logs/flow-server.log`. The bench `command:` starts it on every boot, and the image must bake `procps` because the daemon lifecycle shells out to `ps`. Manual recovery: `... bench flow-server setup`.
 - Verification is **REST-based** (`/api/resource/...`), not UI-based. Never treat a returned UI action as proof of change.
 - Never run destructive flows (`down -v`, cancel/delete/submit financial docs) without explicit confirmation.

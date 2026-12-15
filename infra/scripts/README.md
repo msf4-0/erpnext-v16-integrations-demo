@@ -2,13 +2,14 @@
 
 Every bring-up, converge, backup and verification script for the comp_demo stack lives
 here. Nothing in this folder is used at runtime by the application itself: ERPNext,
-Node-RED, Metabase and the planner run from `docker-compose.yml`, `versions.env` and
-`.env`, which stay at the repository root. These are the commands **you** run.
+Node-RED, Metabase and the planner run from the compose files (`docker-compose.yml`
+plus the `compose/` fragments), `versions.env` and `.env`, which stay live at the
+repository root. These are the commands **you** run.
 
 All scripts resolve the repository root as the parent of this folder, so they still
-find `.env`, `.env.example`, `docker-compose.yml`, `versions.env`, `seed/`, `backups/`
-and `sandbox/` exactly as before. Run them from anywhere; `cd` into the repo root if a
-script prints relative paths.
+find `.env`, `.env.example`, the compose files, `versions.env`, `data/seeds/`,
+`backups/` and `ops/` exactly as before. Run them from anywhere; `cd` into the repo
+root if a script prints relative paths.
 
 ## First run
 
@@ -58,8 +59,9 @@ script prints relative paths.
 
 ## Notes
 
-- `.env`, `.env.example`, `docker-compose.yml` and `versions.env` deliberately stayed at
-  the repository root: Docker Compose, CI and the seed restore read them from there.
+- `.env`, `.env.example`, `docker-compose.yml`, `versions.env` and the `compose/`
+  fragments deliberately stayed live at the repository root: Docker Compose, CI and
+  the seed restore read them from there.
 - Commands in older docs/notes that say `.\up.ps1` now mean `.\infra\scripts\windows\up.ps1`; the
   repository README and the documents under `docs/` have been updated.
 - Nothing here was pushed. The move is a local `git mv` plus path fixes.

@@ -80,11 +80,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Docker Compose file is valid
+      - name: Docker Compose files are valid
         # versions.env carries the required pins (ERPNEXT_BASE, MARIADB,
-        # METABASE, NODE_RED). Without it the compose file's :? guards abort
+        # METABASE, NODE_RED). Without it the compose files' :? guards abort
         # `config`, so this step failed on every push.
-        run: docker compose --env-file .env.example --env-file versions.env -f docker-compose.yml config -q
+        # Validate BOTH the core stack and the full topology (compose/full.yml).
+        run: |
+          docker compose --env-file .env.example --env-file versions.env -f docker-compose.yml config -q
+          docker compose --env-file .env.example --env-file versions.env -f compose/full.yml config -q
       - name: PowerShell scripts parse
         shell: pwsh
         run: |

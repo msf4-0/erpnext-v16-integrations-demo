@@ -266,7 +266,7 @@ prompt_shopify_credentials() {
 # ---------------------------------------------------------------------------
 compose() {
   "${COMPOSE_CMD[@]}" -p "$PROJECT" --env-file .env --env-file versions.env \
-    -f docker-compose.yml "$@"
+    -f compose/full.yml "$@"
 }
 
 # `compose exec` takes the SERVICE name (bench), while `docker start`/`inspect`
@@ -359,7 +359,7 @@ for t in data.get("tunnels", []):
 # ---------------------------------------------------------------------------
 ENV_FILE="$ROOT_DIR/.env"
 VERSIONS_FILE="$ROOT_DIR/versions.env"
-COMPOSE_FILE="$ROOT_DIR/docker-compose.yml"
+COMPOSE_FILE="$ROOT_DIR/compose/full.yml"
 ENV_VALIDATOR="$ROOT_DIR/ops/scripts/validate-env.py"
 FLOW_PATH="$ROOT_DIR/integrations/node-red/flows.json"
 FLOW_SRC="$ROOT_DIR/integrations/node-red/source-flow.json"

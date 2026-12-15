@@ -58,7 +58,7 @@ param(
 $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)))
 Set-Location $Root
-$ComposeFile = Join-Path $Root 'docker-compose.yml'
+$ComposeFile = Join-Path $Root 'compose\full.yml'
 $EnvPath     = Join-Path $Root '.env'
 $VersionsPath = Join-Path $Root 'versions.env'
 $FlowPath    = Join-Path $Root 'integrations\node-red\flows.json'
@@ -98,7 +98,7 @@ Write-Host ('=' * 74) -ForegroundColor DarkCyan
 # ---------------------------------------------------------------------------
 # 1. prerequisites
 # ---------------------------------------------------------------------------
-if (-not (Test-Path $ComposeFile)) { Fail "no docker-compose.yml in $Root"; exit 1 }
+if (-not (Test-Path $ComposeFile)) { Fail "no compose\full.yml in $Root"; exit 1 }
 $v = & docker version --format '{{.Server.Version}}' 2>&1
 if ($LASTEXITCODE -ne 0) {
     Fail 'Docker engine is not reachable. Start Docker Desktop, wait for "Engine running", then rerun.'
@@ -113,10 +113,16 @@ if (-not (Test-Path $EnvPath)) {
     Ok '.env present'
 }
 if (-not (Test-Path $VersionsPath)) { Fail "no versions.env in $Root - it pins ERPNEXT_BASE / MARIADB / NODE_RED / METABASE"; exit 1 }
-# Every compose call needs BOTH env files: docker-compose.yml requires
-# ERPNEXT_BASE, MARIADB, NODE_RED and METABASE from versions.env and aborts with
+# Every compose call needs BOTH env files: the stack requires ERPNEXT_BASE,
+# MARIADB, NODE_RED and METABASE from versions.env and aborts with
 # "required variable ERPNEXT_BASE is missing" without it.
-$Compose = @('compose', '--project-directory', $Root, '--env-file', $EnvPath, '--env-file', $VersionsPath, '-f', $ComposeFile)
+# NOTE: no --project-directory here on purpose - Compose resolves `include:`
+# entries against the project directory, and an explicit --project-directory
+# pointing at the repo root would make full.yml's `../docker-compose.yml`
+# resolve OUTSIDE the repo. Without the flag the default (the main file's
+# directory) applies and everything resolves; core + fragment paths are
+# resolved against their own files.
+$Compose = @('compose', '--env-file', $EnvPath, '--env-file', $VersionsPath, '-f', $ComposeFile)
 $cfg = Read-Env $EnvPath
 $Project  = if ($cfg['COMPOSE_PROJECT_NAME']) { $cfg['COMPOSE_PROJECT_NAME'] } else { 'comp_demo' }
 $ErpPort  = if ($cfg['ERPNEXT_PORT'])  { $cfg['ERPNEXT_PORT'] }  else { '8000' }
@@ -127,11 +133,11 @@ $Site     = if ($cfg['SITE_NAME'])     { $cfg['SITE_NAME'] } else { 'frontend' }
 $BenchName = "$Project-bench-1"
 
 # Compose must be given BOTH files. versions.env carries the mandatory image pins
-# (docker-compose.yml:38/236/283/333 use ${VAR:?...}, which is a hard failure, not
-# a warning) and .env carries the secrets and paths. Naming either --env-file
-# REPLACES the implicit .env load, so both are passed explicitly - the same pair,
-# in the same order, that setup.ps1 builds at setup.ps1:158. Keeping it in one
-# array is what stops the two scripts from drifting apart again.
+# (the compose files use ${VAR:?...} for ERPNEXT_BASE / MARIADB / NODE_RED /
+# METABASE, which is a hard failure, not a warning) and .env carries the secrets
+# and paths. Naming either --env-file REPLACES the implicit .env load, so both are
+# passed explicitly - the same pair, in the same order, that setup.ps1 builds.
+# Keeping it in one array is what stops the two scripts from drifting apart again.
 $ComposeArgs = @(
     'compose', '-p', $Project,
     '--env-file', $EnvPath,

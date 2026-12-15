@@ -1,0 +1,39 @@
+# compose/shopify-bridge.yml - Shopify <-> ERPNext bridge (opt-in fragment).
+#
+# Node-RED runs the webhook flow from integrations/node-red/flows.json (built
+# by integrations/node-red/build-flows.py; the built file is git-ignored
+# because it embeds a real API token). ngrok is NOT a container: the host ngrok
+# binary is started by the launchers instead.
+#
+# PATH RULE: relative paths in this file resolve against compose/ (see the
+# note in planner.yml), hence the `../` prefixes. FLOWS_PATH from .env wins
+# when it is set and non-empty; the default below points at the repo flow.
+
+services:
+  node-red:
+    image: ${NODE_RED:?Load versions.env before starting Compose}
+    ports:
+      - "${NODE_RED_PORT:-1880}:1880"
+    volumes:
+      - node_red_data:/data
+      - ${FLOWS_PATH:-../integrations/node-red/flows.json}:/data/flows.json
+    environment:
+      - TZ=${TZ:-UTC}
+      - ERPNEXT_INTERNAL_URL=${ERPNEXT_INTERNAL_URL:-http://bench:8000}
+      # Blank until SHOPIFY_STORE is configured: the author's store used to be the
+      # fallback here, which quietly pointed every clone at somebody else's shop.
+      - SHOPIFY_STORE=${SHOPIFY_STORE:-}
+      - SHOPIFY_API_VERSION=${SHOPIFY_API_VERSION:-2026-04}
+    depends_on:
+      bench:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:1880/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  node_red_data:

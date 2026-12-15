@@ -1,0 +1,36 @@
+# compose/planner.yml - drag-and-drop production planner (opt-in fragment).
+#
+# The planner is an Express API + React SPA (port 3001) vendored under
+# apps/planner. It talks to the ERPNext site over the compose network.
+#
+# PATH RULE: Compose resolves the relative paths inside an included file
+# against that file's own directory, so repo-root paths need a `../` prefix
+# here. Pull this fragment in via compose/full.yml, or via your own file:
+#
+#   # my-stack.yml
+#   include:
+#     - ../docker-compose.yml
+#     - planner.yml
+
+services:
+  scheduler:
+    image: comp_demo-scheduler:latest
+    build:
+      # vendored inside comp_demo so the project builds without ERPNEXT-FIX
+      context: ../apps/planner
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_API_URL: /api
+        REACT_APP_ERPNEXT_URL: http://localhost:${ERPNEXT_PORT:-8000}
+    ports:
+      - "${SCHEDULER_PORT:-3001}:3000"
+    environment:
+      - ERPNEXT_URL=http://bench:8000
+      - ERPNEXT_API_KEY=${SCHEDULER_ERPNEXT_API_KEY:-}
+      - ERPNEXT_API_SECRET=${SCHEDULER_ERPNEXT_API_SECRET:-}
+      - PORT=3000
+      - NODE_ENV=production
+    depends_on:
+      bench:
+        condition: service_started
+    restart: unless-stopped

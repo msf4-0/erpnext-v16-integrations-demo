@@ -24,7 +24,7 @@
          scheduler-up.ps1 - token, demo Work Orders, desk shortcut, verify
 
 .PARAMETER Fresh
-    `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml down -v` first. DESTRUCTIVE: wipes the site DB and volumes.
+    `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml down -v` first. DESTRUCTIVE: wipes the site DB and volumes.
 
 .PARAMETER SkipProvision
     Reuse an already-provisioned site (skip bench init / new-site).
@@ -70,7 +70,7 @@ $DemoDir = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptR
 $OpsDir = Join-Path $DemoDir 'ops'
 $FlowDir = Join-Path $DemoDir 'integrations\node-red'
 $RootDir = $DemoDir
-$ComposeFile = Join-Path $DemoDir 'docker-compose.yml'
+$ComposeFile = Join-Path $DemoDir 'compose\full.yml'
 $EnvPath = if ([System.IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $DemoDir $EnvFile }
 $VersionsPath = Join-Path $DemoDir 'versions.env'
 $EnvValidator = Join-Path $DemoDir 'ops/scripts/validate-env.py'
@@ -372,7 +372,7 @@ if ((Invoke-Compose @('create')) -ne 0) { throw 'docker compose create failed' }
 # up subcommand; it affects the standalone docker-compose.exe shim too). `create`
 # returns fine, and `docker start` on the created containers takes ~15 s, so we
 # split the two - measured, not guessed.
-# webhook-sink must be in this list: docker-compose.yml publishes it on
+# webhook-sink must be in this list: compose/full.yml (via webhook-sink.yml) publishes it on
 # WEBHOOK_SINK_PORT and the docs advertise http://localhost:8088/healthz, but it
 # was omitted here, so a launcher-built stack left it in `Created` and the
 # endpoint never answered (found in the P8 isolated run).

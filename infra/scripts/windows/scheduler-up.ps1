@@ -49,7 +49,7 @@ $OpsDir = Join-Path $DemoDir 'ops'
 if (-not (Test-Path (Join-Path $OpsDir 'scripts'))) { throw "ops/ is missing from this checkout ($DemoDir) - re-clone the repository" }
 $EnvPath = Join-Path $DemoDir '.env'
 $VersionsPath = Join-Path $DemoDir 'versions.env'
-$ComposeFile = Join-Path $DemoDir 'docker-compose.yml'
+$ComposeFile = Join-Path $DemoDir 'compose\full.yml'
 $ScriptsDir = Join-Path $OpsDir 'scripts'
 $Project = 'comp_demo'
 

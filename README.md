@@ -87,7 +87,7 @@ It is idempotent — run it again any time instead of remembering the order.
 Timing on a warm machine: **~8 min** when the image is already present,
 **25–40 min** on the first run because the 3 GB bench image is built locally.
 
-**The image is the slow part.** `docker-compose.yml` defaults to a locally
+**The image is the slow part.** The bench service defaults to a locally
 built `comp_demo-bench:v16`. CI publishes `ghcr.io/msf4-0/comp-demo-bench:v16`,
 and `infra/scripts/windows/start.ps1` now pulls that image automatically on a first run (it tags it as
 `comp_demo-bench:v16`, so compose uses it and never builds).
@@ -248,7 +248,7 @@ backups exist unless you confirm.
 
 ## 7. Known gotchas
 
-- The database lives in the `db_data` named volume and survives container and Docker restarts. `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml down -v` deletes it; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- The database lives in the `db_data` named volume and survives container and Docker restarts. `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml down -v` deletes it; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - On the original Windows Docker Desktop host, `docker compose up -d` hangs; the Windows launcher uses `create` + `start`. The Linux core launcher uses `docker compose up -d`.
 - Shopify tokens expire after 24 h; `setup.ps1` mints a new one each run.
 - The ngrok URL changes on each tunnel start unless `NGROK_PUBLIC_URL` is pinned. `setup.ps1` re-wires the webhooks for you.
@@ -470,7 +470,9 @@ containers until those passwords are changed.
 ## Repository layout & other scripts
 
 ```
-docker-compose.yml        the services (planner build context ./apps/planner)
+docker-compose.yml        core stack (bench, seed, db, redis-*); name: comp_demo
+compose/                  opt-in fragments (planner, shopify-bridge, metabase,
+                          webhook-sink) + full.yml (include: core + all fragments)
 up.ps1 / setup.ps1        repo-root one-line forwarders to infra\scripts\windows\*
 infra/scripts/windows/    start, setup, up, backup/restore, verify-all, bundle, token refresh
 infra/scripts/linux/      up-linux.sh, setup-linux.sh, install-apps-linux.sh (bash equivalents)

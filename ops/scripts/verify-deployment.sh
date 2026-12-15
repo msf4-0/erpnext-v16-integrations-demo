@@ -51,7 +51,7 @@ PORT="${ERPNEXT_PORT:-8000}"
 ENV_FILES=(--env-file .env --env-file versions.env)
 [ -f .env ] || ENV_FILES=(--env-file versions.env)
 
-compose() { docker compose -p "$PROJECT" "${ENV_FILES[@]}" -f docker-compose.yml "$@"; }
+compose() { docker compose -p "$PROJECT" "${ENV_FILES[@]}" -f compose/full.yml "$@"; }
 
 [ -n "$SITE" ] || SITE="$(awk -F= '$1=="SITE_NAME"{print $2; exit}' .env 2>/dev/null)"
 SITE="${SITE:-frontend}"

@@ -21,7 +21,7 @@ Checks:
 | 5-6 | `/api/method/ping` 200; desk, both barcode scripts and the item-tracking script return 200 |
 | 7 | barcode_shrdc, shopify, item_tracking installed; planner health |
 
-Run it before tagging a release, and after any change to `docker-compose.yml`,
+Run it before tagging a release, and after any change to the compose files (`docker-compose.yml`, `compose/`),
 `data/seeds/`, or the `bench` startup block. It takes ~9 minutes because it exercises
 the real first-run path; the CI jobs cover the static side in ~4.
 

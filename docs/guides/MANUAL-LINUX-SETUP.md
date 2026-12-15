@@ -77,7 +77,7 @@ Define one shell variable so every command carries the same flags (the
 
 ```bash
 cd /path/to/erpnextcomp_demo
-COMPOSE="docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml"
+COMPOSE="docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml"
 ```
 
 ```bash

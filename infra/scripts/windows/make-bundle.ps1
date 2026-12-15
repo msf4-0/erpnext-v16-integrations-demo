@@ -68,10 +68,10 @@ Info ("{0} files, {1} MB" -f $files.Count, $sizeMb)
 Step 'validating the copy'
 $composeExe = (Get-Command docker-compose -ErrorAction SilentlyContinue).Source
 if ($composeExe) {
-    $composeArgs = @('-p', 'comp_demo', '--env-file', (Join-Path $Work '.env.example'), '--env-file', (Join-Path $Work 'versions.env'), '-f', (Join-Path $Work 'docker-compose.yml'), 'config')
+    $composeArgs = @('-p', 'comp_demo', '--env-file', (Join-Path $Work '.env.example'), '--env-file', (Join-Path $Work 'versions.env'), '-f', (Join-Path $Work 'compose/full.yml'), 'config')
 } else {
     $composeExe = 'docker'
-    $composeArgs = @('compose', '-p', 'comp_demo', '--env-file', (Join-Path $Work '.env.example'), '--env-file', (Join-Path $Work 'versions.env'), '-f', (Join-Path $Work 'docker-compose.yml'), 'config')
+    $composeArgs = @('compose', '-p', 'comp_demo', '--env-file', (Join-Path $Work '.env.example'), '--env-file', (Join-Path $Work 'versions.env'), '-f', (Join-Path $Work 'compose/full.yml'), 'config')
 }
 $config = & $composeExe @composeArgs 2>&1
 if ($LASTEXITCODE -ne 0) { throw "compose config failed in the copy: $($config | Select-Object -Last 5)" }
