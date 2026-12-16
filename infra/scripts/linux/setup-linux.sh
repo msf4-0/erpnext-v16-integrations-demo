@@ -55,8 +55,8 @@ rebuild from zero is up-linux.sh (this script delegates to it with --full).
 
 Options:
   --verify-only       Change nothing; report the state of every component.
-  --full              Rebuild from zero first (delegates to up-linux.sh), then
-                      converge. 25-35 min.
+  --full              Rebuild from zero first (delegates to ./install.sh full),
+                      then converge. 25-35 min.
   --wipe              Destructive; only with --full. Deletes the volumes,
                       including db_data (the site database). Asks for
                       confirmation unless --yes is also given.
@@ -517,7 +517,7 @@ public_url=''
 # 3. optional full rebuild
 # ---------------------------------------------------------------------------
 if (( FULL )); then
-  step '3/10  full rebuild (delegating to up-linux.sh)'
+  step '3/10  full rebuild (delegating to the unified installer)'
 
   # A full rebuild may recreate the site, and --wipe drops the volumes. Take a
   # host-side backup first so 'compose down then setup --full' can never
@@ -543,10 +543,13 @@ if (( FULL )); then
     change 'volumes wiped (including db_data)'
   fi
 
-  info 'up-linux.sh pulls the prebuilt image (~8 min) or builds it (25-40 min)'
+  info 'the installer pulls the prebuilt image (~8 min) or builds it (25-40 min)'
   full_rc=0
-  bash "$ROOT_DIR/infra/scripts/linux/up-linux.sh" || full_rc=$?
-  if (( full_rc != 0 )); then fail "up-linux.sh exited $full_rc"; else ok 'up-linux.sh completed'; fi
+  # Delegate to the unified installer (single source of truth for bring-up).
+  # NOT to up-linux.sh: that forwarder ends with a converge pass, and this
+  # script converges right after - delegating through it would converge twice.
+  bash "$ROOT_DIR/install.sh" full || full_rc=$?
+  if (( full_rc != 0 )); then fail "install.sh full exited $full_rc"; else ok 'install.sh full completed'; fi
   (( full_rc == 0 )) && change 'stack rebuilt from zero'
 fi
 

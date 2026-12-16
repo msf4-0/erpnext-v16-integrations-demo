@@ -117,3 +117,99 @@ def services_for(selection: Selection) -> Tuple[str, ...]:
     return tuple(
         FRAGMENT_SERVICE[f] for f in selection.fragments if f in FRAGMENT_SERVICE
     )
+
+
+def merge_selection(
+    current: Selection,
+    current_fragments: Tuple[str, ...],
+    bundle_name: Optional[str] = None,
+    add_apps: Iterable[str] = (),
+    remove_apps: Iterable[str] = (),
+    demo_data: Optional[bool] = None,
+) -> Selection:
+    """Layer a new bundle/apps on top of what is ALREADY installed.
+
+    Used by `install add`: the result is the union of the current app set,
+    the named bundle's apps and any --apps, minus --no-app. Service fragments
+    are unioned the same way (the planner fragment has no app of its own, so
+    fragments cannot always be re-derived from apps alone - the manifest's
+    recorded fragments are the base).
+    """
+    apps = list(current.apps)
+    fragments = list(current_fragments)
+
+    if bundle_name:
+        if bundle_name not in BUNDLES:
+            raise SelectionError(
+                f"unknown bundle '{bundle_name}' "
+                f"(available: {', '.join(sorted(BUNDLES))})"
+            )
+        bundle = BUNDLES[bundle_name]
+        for app in bundle.apps:
+            if app not in apps:
+                apps.append(app)
+        fragments.extend(bundle.service_fragments)
+
+    for app in add_apps:
+        app = app.strip()
+        if not app:
+            continue
+        if app not in KNOWN_APPS:
+            raise SelectionError(
+                f"unknown app '{app}' (known apps: {', '.join(KNOWN_APPS)})"
+            )
+        if app not in apps:
+            apps.append(app)
+
+    for app in remove_apps:
+        app = app.strip()
+        if not app:
+            continue
+        if app not in KNOWN_APPS:
+            raise SelectionError(
+                f"unknown app '{app}' (known apps: {', '.join(KNOWN_APPS)})"
+            )
+        if app not in apps:
+            raise SelectionError(
+                f"--no-app {app}: app is not currently installed "
+                f"(installed: {' '.join(apps) or 'none'})"
+            )
+        apps.remove(app)
+
+    ordered = tuple(a for a in KNOWN_APPS if a in apps)
+    # Bake + app-service fragments are fully re-derived from the final app
+    # set (so removing an app also removes its shopify-bridge etc.). Bundle-
+    # level fragments (planner.yml has no app) survive from the current set.
+    derived = set(_fragments_for(ordered, ()))
+    app_service_frags = {
+        f for frags in APP_SERVICE_FRAGMENTS.values() for f in frags
+    }
+    bake_frags = set(APP_BAKE_FRAGMENT.values())
+    kept = [
+        f for f in fragments
+        if f not in derived and f not in app_service_frags and f not in bake_frags
+    ]
+    all_frags = sorted(derived | set(kept), key=_fragment_order)
+
+    label = bundle_name if bundle_name else current.bundle
+    if demo_data is None:
+        demo = current.demo_data
+        forced = False
+    else:
+        demo = demo_data
+        forced = demo_data and set(ordered) != set(KNOWN_APPS)
+
+    return Selection(
+        bundle=label,
+        apps=ordered,
+        fragments=tuple(all_frags),
+        demo_data=demo,
+        demo_data_forced=forced,
+    )
+
+
+def _fragment_order(name: str) -> int:
+    try:
+        return CANONICAL_FRAGMENTS.index(name)
+    except ValueError:
+        return len(CANONICAL_FRAGMENTS)

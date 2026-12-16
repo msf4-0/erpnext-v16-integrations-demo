@@ -38,13 +38,14 @@
     Change nothing. Report the state of every component.
 
 .PARAMETER Full
-    Rebuild everything from zero first by delegating to up.ps1, then converge.
-    Takes 25-35 minutes.
+    Rebuild everything from zero first by delegating to .\install.ps1 (the
+    unified installer), then converge. Takes 25-35 minutes.
 
 .PARAMETER Wipe
-    Destructive; only with -Full. Passes -Fresh to up.ps1, which deletes the
-    volumes - including `db_data`, which holds the site database. This is the
-    only way to get a clean slate; a plain stop/start keeps the data.
+    Destructive; only with -Full. Calls `.\install.ps1 down --volumes --yes`,
+    which deletes the volumes - including `db_data`, which holds the site
+    database. This is the only way to get a clean slate; a plain stop/start
+    keeps the data.
 
 .PARAMETER SkipShopify
     Do not mint a new Shopify token (leave .env and the flow unchanged).
@@ -421,7 +422,7 @@ if ((Test-PlaceholderValue $cfg['SHOPIFY_CLIENT_ID']) -or (Test-PlaceholderValue
 # 3. optional full rebuild
 # ---------------------------------------------------------------------------
 if ($Full) {
-    Write-Step '3/10  full rebuild (delegating to up.ps1)'
+    Write-Step '3/10  full rebuild (delegating to the unified installer)'
     if ($VerifyOnly) { throw '-Full and -VerifyOnly are mutually exclusive' }
     # A full rebuild may recreate the site (and -Wipe drops the volumes). Take a
     # host-side backup first, every time, so 'compose down then setup' can never
@@ -432,11 +433,24 @@ if ($Full) {
         & ((Get-Process -Id $PID).Path) -NoProfile -ExecutionPolicy Bypass -File $backupScript
         if ($LASTEXITCODE -ne 0) { Write-Warn 'backup failed - continuing, but a wipe will lose data' }
     }
-    $upArgs = @('-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'up.ps1'))
-    if ($Wipe) { $upArgs += '-Fresh' }
-    Write-Info 'this pulls the prebuilt image (~8 min) or builds it (25-40 min) and streams up.ps1 output'
-    $rc = Invoke-Native -Exe ((Get-Process -Id $PID).Path) -Arguments $upArgs
-    if ($rc -ne 0) { Write-Fail "up.ps1 exited $rc" } else { Write-Ok 'up.ps1 completed' }
+    if ($Wipe) {
+        # -Wipe is itself the explicit opt-in (same contract as legacy up.ps1
+        # -Fresh); the backup above is the safety net, and it ran first.
+        Write-Info 'removing the stack and its volumes'
+        $rc = Invoke-Native -Exe ((Get-Process -Id $PID).Path) -Arguments @(
+            '-NoProfile', '-ExecutionPolicy', 'Bypass',
+            '-File', (Join-Path $PSScriptRoot '..\..\install.ps1'), 'down', '--volumes', '--yes')
+        if ($rc -ne 0) { Write-Fail "volume wipe failed (exit $rc)" }
+        Write-Ok 'volumes wiped (including db_data)'
+    }
+    # Delegate to the unified installer (single source of truth for bring-up).
+    # NOT to up.ps1: that forwarder ends with a converge pass, and this script
+    # converges right after - delegating through it would converge twice.
+    $installer = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\install.ps1'))
+    Write-Info 'the installer pulls the prebuilt image (~8 min) or builds it (25-40 min)'
+    $rc = Invoke-Native -Exe ((Get-Process -Id $PID).Path) -Arguments @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $installer, 'full')
+    if ($rc -ne 0) { Write-Fail "install.ps1 exited $rc" } else { Write-Ok 'install.ps1 completed' }
 }
 
 # ---------------------------------------------------------------------------

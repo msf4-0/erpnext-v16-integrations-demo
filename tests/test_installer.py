@@ -245,6 +245,99 @@ class TestState(unittest.TestCase):
             self.assertIsNone(state.load(root))
 
 
+class TestMergeSelection(unittest.TestCase):
+    def _installed(self, *apps, fragments=()):
+        return selectionmod.Selection(
+            bundle="test", apps=tuple(apps), fragments=tuple(fragments),
+            demo_data=False,
+        )
+
+    def test_add_app_on_top_of_base(self):
+        current = self._installed()
+        merged = selectionmod.merge_selection(current, (), add_apps=("shopify",))
+        self.assertEqual(merged.apps, ("shopify",))
+        self.assertIn("apps-shopify.yml", merged.fragments)
+        self.assertIn("shopify-bridge.yml", merged.fragments)
+        self.assertIn("webhook-sink.yml", merged.fragments)
+
+    def test_add_bundle_keeps_current_planner_fragment(self):
+        # planning has no app: its fragment must survive an apps-only add
+        current = self._installed(fragments=("planner.yml",))
+        merged = selectionmod.merge_selection(
+            current, current.fragments, add_apps=("my_invois",)
+        )
+        self.assertEqual(merged.apps, ("my_invois",))
+        self.assertIn("planner.yml", merged.fragments)
+        self.assertIn("apps-my-invois.yml", merged.fragments)
+
+    def test_remove_app_drops_its_service_fragments(self):
+        current = self._installed("shopify", fragments=(
+            "apps-shopify.yml", "shopify-bridge.yml", "webhook-sink.yml",
+            "planner.yml",
+        ))
+        merged = selectionmod.merge_selection(
+            current, current.fragments, remove_apps=("shopify",)
+        )
+        self.assertEqual(merged.apps, ())
+        self.assertNotIn("apps-shopify.yml", merged.fragments)
+        self.assertNotIn("shopify-bridge.yml", merged.fragments)
+        self.assertNotIn("webhook-sink.yml", merged.fragments)
+        self.assertIn("planner.yml", merged.fragments)
+
+    def test_merge_with_bundle_label(self):
+        current = self._installed(fragments=("planner.yml",))
+        merged = selectionmod.merge_selection(
+            current, current.fragments, bundle_name="analytics"
+        )
+        self.assertEqual(merged.apps, ("metabase_integration",))
+        self.assertIn("metabase.yml", merged.fragments)
+        self.assertIn("planner.yml", merged.fragments)
+        self.assertEqual(merged.bundle, "analytics")
+
+    def test_unknown_names_error(self):
+        current = self._installed()
+        with self.assertRaises(selectionmod.SelectionError):
+            selectionmod.merge_selection(current, (), bundle_name="ghost")
+        with self.assertRaises(selectionmod.SelectionError):
+            selectionmod.merge_selection(current, (), add_apps=("ghost",))
+        with self.assertRaises(selectionmod.SelectionError):
+            selectionmod.merge_selection(current, (), remove_apps=("shopify",))
+
+    def test_add_is_rebuild_signal_when_apps_change(self):
+        import state as state_mod
+        current = self._installed()
+        merged = selectionmod.merge_selection(current, (), add_apps=("shopify",))
+        # a manifest recording `current` must flag `merged` as a rebuild
+        manifest = {"selection": {"bundle": "base", "apps": [], "fragments": []}}
+        self.assertTrue(state_mod.apps_changed(manifest, merged))
+        self.assertFalse(state_mod.apps_changed(manifest, current))
+
+
+class TestCliParsing(unittest.TestCase):
+    def test_bare_invocation_is_install_full(self):
+        import main as mainmod
+        args = mainmod.build_parser().parse_args(["install"])
+        self.assertEqual(args.command, "install")
+        self.assertEqual(args.bundle, "full")
+
+    def test_add_without_bundle_has_no_default(self):
+        import main as mainmod
+        args = mainmod.build_parser().parse_args(["add", "--apps", "shopify"])
+        self.assertIsNone(args.bundle)
+        self.assertEqual(args.apps, "shopify")
+
+    def test_lifecycle_flags(self):
+        import main as mainmod
+        parser = mainmod.build_parser()
+        self.assertTrue(parser.parse_args(["down", "--volumes", "--yes"]).volumes)
+        logs = parser.parse_args(["logs", "bench", "--tail", "5", "-f"])
+        self.assertEqual(logs.service, "bench")
+        self.assertEqual(logs.tail, 5)
+        self.assertTrue(logs.follow)
+        up = parser.parse_args(["up", "barcode", "--force-build"])
+        self.assertTrue(up.force_build)
+
+
 class TestComposeWrapper(unittest.TestCase):
     def test_base_command_and_container_names(self):
         c = dockermod.Compose(pathlib.Path("/repo"), "my_proj", dry_run=True)

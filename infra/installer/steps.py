@@ -49,6 +49,8 @@ class Ctx:
     frappe_series: str = "16"
     compose: Optional[dockermod.Compose] = None
     previous_manifest: Optional[Dict] = None
+    # `up --force-build`: rebuild even when the manifest says nothing changed.
+    force_build: bool = False
 
     # -- logging ----------------------------------------------------------
     def log(self, msg: str = "") -> None:
@@ -220,8 +222,15 @@ def step_build(ctx: Ctx) -> None:
     if ctx.skip_build:
         ctx.log("skipped (--skip-build)")
         return
+    services = ["bench"]
+    if "planner.yml" in ctx.selection.fragments:
+        # The planner is a standalone compose service with its own image
+        # (~6 min); the old launchers built it as part of the stack rebuild.
+        services.append("scheduler")
     ctx.log("building - 25-40 min on a cold machine, cached afterwards...")
-    ctx.compose.build("bench", no_cache=ctx.no_cache)
+    for service in services:
+        ctx.log(f"building {service}...")
+        ctx.compose.build(service, no_cache=ctx.no_cache)
 
 
 def step_up_core(ctx: Ctx) -> None:
@@ -292,14 +301,55 @@ def step_provision(ctx: Ctx) -> None:
         ctx.log("skipped (--skip-provision)")
         return
     container = ctx.compose.container_name("bench")
-    ctx.compose.exec("bench", "mkdir", "-p", "/tmp/comp-demo-bootstrap/lib",
-                     user="root", check=False)
-    ctx.compose.cp("ops/scripts/provision-base.sh", container, "/tmp/comp-demo-bootstrap/")
-    ctx.compose.cp("ops/scripts/lib/common.sh", container, "/tmp/comp-demo-bootstrap/lib/")
-    ctx.compose.exec("bench", "chown", "-R", "frappe:frappe", "/tmp/comp-demo-bootstrap",
+    # Copy the WHOLE ops/scripts tree to /tmp/scripts (same layout the legacy
+    # Windows launcher used): provision-base.sh + lib/common.sh run from it,
+    # and later steps (planner schema, demo user) reach their helpers there.
+    # `SRC/.` copies the CONTENTS, so /tmp/scripts ends up holding the tree.
+    ctx.compose.exec("bench", "mkdir", "-p", "/tmp/scripts", user="root",
+                     check=False)
+    ctx.compose.cp("ops/scripts/.", container, "/tmp/scripts/")
+    ctx.compose.exec("bench", "chown", "-R", "frappe:frappe", "/tmp/scripts",
                      user="root")
-    ctx.compose.exec("bench", "bash", "/tmp/comp-demo-bootstrap/provision-base.sh",
+    # provision-base.sh sources lib/common.sh relative to its own directory.
+    ctx.compose.exec("bench", "bash", "/tmp/scripts/provision-base.sh",
                      ctx.frappe_series)
+
+
+def step_planner_schema(ctx: Ctx) -> None:
+    """Virtual Work Order doctype + demo batch group for the planner.
+
+    The doctype belongs to no installed app, so without this the planner's
+    Batch / Timers tabs come up empty. Idempotent; a failure is a warning,
+    not a hard stop (the rest of the stack is still valid).
+    """
+    ctx.step("Planner schema (Virtual Work Order)")
+    if "scheduler" not in selectionmod.services_for(ctx.selection):
+        ctx.log("skipped (no scheduler service in this selection)")
+        return
+    if ctx.skip_apps or ctx.skip_provision:
+        ctx.log("skipped (site provisioning was skipped)")
+        return
+    if ctx.dry_run:
+        ctx.log("[dry-run] would seed the Virtual Work Order doctype + demo user")
+        return
+    envs = {"SITE_NAME": ctx.site_name}
+    result = ctx.compose.exec(
+        "bench", "bash", "-lc",
+        "cd /home/frappe/frappe-bench && ./env/bin/python /tmp/scripts/seed-vwo-doctype.py",
+        envs=envs, check=False,
+    )
+    if result.returncode != 0:
+        ctx.warn("Virtual Work Order seeding failed - the planner's Batch/Timers "
+                 "tabs will be empty until ops/scripts/seed-vwo-doctype.py runs")
+        return
+    ctx.log("Virtual Work Order doctype + demo batch group ready")
+    # The demo user needs its Virtual Work Order permissions re-synced after
+    # the doctype exists (idempotent).
+    ctx.compose.exec(
+        "bench", "bash", "-lc",
+        "cd /home/frappe/frappe-bench && ./env/bin/python /tmp/scripts/create-demo-user.py",
+        envs=envs, check=False,
+    )
 
 
 def step_install_apps(ctx: Ctx) -> None:
@@ -383,6 +433,7 @@ def run_install(ctx: Ctx) -> None:
         step_services,
         step_provision,
         step_install_apps,
+        step_planner_schema,
         step_wait_site,
         step_manifest,
     ]

@@ -10,6 +10,8 @@
 #   PROJECT=comp_demo_p7 ./ops/scripts/verify-deployment.sh   # isolated test
 #   PROJECT=comp_demo_cold ERPNEXT_PORT=18001 SITE_NAME=frontend \
 #       ./ops/scripts/verify-deployment.sh                # cold-run re-check
+#   COMPOSE_FILE=compose/stack.local.yml ./ops/scripts/verify-deployment.sh
+#       (verify the installer's generated subset model instead of full.yml)
 #
 # Checks:
 #   1. compose config renders (env files present and consistent)
@@ -33,7 +35,7 @@ cd "$ROOT_DIR" || exit 1
 # verified the DEFAULT project and printed a false PASS. Refuse them loudly.
 case "${1:-}" in
   "") : ;;
-  -h|--help) sed -n '8,13p' "${BASH_SOURCE[0]}"; exit 0 ;;
+  -h|--help) sed -n '8,14p' "${BASH_SOURCE[0]}"; exit 0 ;;
   *)
     {
       echo "verify-deployment: unexpected argument '$1'"
@@ -51,7 +53,12 @@ PORT="${ERPNEXT_PORT:-8000}"
 ENV_FILES=(--env-file .env --env-file versions.env)
 [ -f .env ] || ENV_FILES=(--env-file versions.env)
 
-compose() { docker compose -p "$PROJECT" "${ENV_FILES[@]}" -f compose/full.yml "$@"; }
+# Default stays compose/full.yml (the documented full-stack target); the
+# unified installer passes compose/stack.local.yml so `verify` checks exactly
+# the services the current selection includes.
+COMPOSE_FILE="${COMPOSE_FILE:-compose/full.yml}"
+
+compose() { docker compose -p "$PROJECT" "${ENV_FILES[@]}" -f "$COMPOSE_FILE" "$@"; }
 
 [ -n "$SITE" ] || SITE="$(awk -F= '$1=="SITE_NAME"{print $2; exit}' .env 2>/dev/null)"
 SITE="${SITE:-frontend}"
