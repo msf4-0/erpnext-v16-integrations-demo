@@ -117,8 +117,9 @@ existing services, ensures the apps and demo data are present, validates or
 rotates the ERPNext and Shopify tokens, rebuilds the Node-RED flow when needed,
 and configures available ngrok webhooks. Use
 `bash ./infra/scripts/linux/setup-linux.sh --verify-only` for a read-only health report.
-`--full` delegates to `up-linux.sh`; `--full --wipe` removes named volumes,
-including the database, and requires typing `wipe` (or passing `--yes`).
+`--full` delegates the rebuild to the unified installer (`./install.sh full`);
+`--full --wipe` removes named volumes, including the database, and requires
+typing `wipe` (or passing `--yes`).
 
 Expected app list (order of installation):
 

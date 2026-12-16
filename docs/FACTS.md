@@ -79,9 +79,10 @@ app.
 
 | Platform | First command | Notes |
 |---|---|---|
-| Windows | `powershell -ExecutionPolicy Bypass -File .\infra\scripts\windows\up.ps1` | `setup/start` wraps pull → seed → start → wire; `setup/setup` is convergence/verification (`-VerifyOnly`) |
-| Linux | `bash ./infra/scripts/linux/up-linux.sh` | one command: builds the image, seeds, installs 7 apps, starts the stack; uses `compose create` + `docker start` (never `up -d`) |
-| Either | — | There is no `sandbox/up.ps1` any more; it was deleted 2026-11-17 |
+| Either | `./install.sh` / `.\install.ps1` | unified installer (`infra/installer/`, Python stdlib only): bundle selection, lifecycle (`status`/`logs`/`verify`/`add`/`down`), managed `BENCH_APPS` block + generated `compose/stack.local.yml` |
+| Windows | `powershell -ExecutionPolicy Bypass -File .\infra\scripts\windows\up.ps1` | forwarder: `install.ps1 full` + planner bring-up + `setup.ps1` converge; `setup.ps1 -VerifyOnly` is the read-only report |
+| Linux | `bash ./infra/scripts/linux/up-linux.sh` | forwarder: `install.sh full` + `setup-linux.sh` converge; uses `compose create` + `docker start` (never `up -d`) |
+| Either | — | There is no `sandbox/up.ps1` any more; it was deleted 2026-11-17. Pre-installer launcher bodies live in `archive/legacy-up-*` |
 
 ## Regenerate the measurements
 
