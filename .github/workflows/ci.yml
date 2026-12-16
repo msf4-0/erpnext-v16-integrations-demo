@@ -94,6 +94,11 @@ jobs:
         # regression here ships an image missing apps; the matrix test runs
         # without Docker.
         run: bash tests/test-select-apps.sh
+      - name: Unified installer unit tests
+        # infra/installer is the single source of truth for bring-up: bundle
+        # resolution, add/merge semantics, compose generation, the managed
+        # BENCH_APPS block and the lifecycle CLI. All tests run without Docker.
+        run: bash tests/run-installer-tests.sh
       - name: PowerShell scripts parse
         shell: pwsh
         run: |

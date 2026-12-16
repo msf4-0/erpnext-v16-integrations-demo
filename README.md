@@ -27,6 +27,25 @@ See [`THIRD-PARTY.md`](THIRD-PARTY.md) for vendored-app licensing and redistribu
 
 ## 3. Which command to type
 
+> **The unified installer is the primary entry point.** A stdlib-only Python
+> engine (`infra/installer/`) drives every install; the PowerShell/Bash files
+> at the repo root are thin per-OS edges. No flags = full installation:
+>
+> ```bash
+> ./install.sh                 # = ./install.sh full  (all 7 apps + all services)
+> ./install.sh plan barcode    # preview a subset install (changes nothing)
+> ./install.sh barcode --apps shopify   # subset + extras
+> ./install.sh status | logs bench | verify | restart
+> ./install.sh add --apps shopify       # layer onto the current install
+> ./install.sh down                    # stop, keep volumes (--volumes needs --yes)
+> ```
+>
+> The engine writes the app selection into a managed `.env` block and generates
+> `compose/stack.local.yml` (git-ignored), so `docker compose` commands and
+> `install verify` always see exactly the selected services.
+> `up-linux.sh` / `up.ps1` / `setup-linux.sh` / `setup.ps1` still work — they
+> are now forwarders over the same engine (legacy bodies in `archive/`).
+
 Run from the repository root:
 
 ```powershell

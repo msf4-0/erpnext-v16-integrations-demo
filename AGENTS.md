@@ -17,32 +17,56 @@ Metabase / webhook-sink services); see [`compose/README.md`](compose/README.md).
 
 ## Build & run (from the repository root)
 
+The **unified installer** (`infra/installer/`, Python ≥3.9 stdlib-only) is the
+primary entry point; `install.sh` / `install.ps1` at the root are thin per-OS
+edges over it. No flags = full installation (all 7 apps + all services):
+
+```bash
+./install.sh                  # full bring-up (build + create + start + seed + install)
+./install.sh plan <bundle>    # preview a subset (mutates nothing)
+./install.sh barcode          # subset bundle
+./install.sh status|logs|verify|restart|down   # lifecycle
+./install.sh add --apps shopify                # layer onto the current install
+```
+
+The engine records the selection in `.compdemo/manifest.json`, writes an
+authoritative `BENCH_APPS` block into `.env`, and generates the git-ignored
+`compose/stack.local.yml` include-list, so every compose command sees exactly
+the selected services. `install add` rebuilds the bench image only when the
+app set changed — service-only adds never rebuild.
+
+Legacy launchers still work as forwarders (`install.sh full` + the convergence
+scripts); their pre-installer bodies live in `archive/legacy-up-*`.
+
 ```powershell
 copy .env.example .env                        # if .env is missing (holds secrets — do not commit)
-powershell -File .\infra\scripts\windows\up.ps1  # full build: stack + provision v16 + install apps + seed + verify
+powershell -File .\install.ps1                # full installation (unified installer)
+powershell -File .\infra\scripts\windows\up.ps1  # forwarder: installer + planner + converge
 powershell -File .\infra\scripts\windows\up.ps1 -SkipProvision   # reuse an existing site (skip the long v16 provision)
 powershell -File .\infra\scripts\windows\up.ps1 -SkipInstall     # reuse installed apps
 powershell -File .\infra\scripts\windows\up.ps1 -SkipScheduler   # skip the planner image build (~6 min)
 ```
 
-On Linux, use the native Bash core-site launcher (no PowerShell required):
+On Linux, the native Bash equivalents (no PowerShell required):
 
 ```bash
 cp .env.example .env   # if missing; set passwords before sharing the site
-bash ./infra/scripts/linux/up-linux.sh            # build image, restore demo site, install 7 apps, start the stack
-bash ./infra/scripts/linux/setup-linux.sh         # converge + verify the running stack (use on subsequent sessions)
-bash ./infra/scripts/linux/setup-linux.sh --verify-only  # read-only health report
-bash ./infra/scripts/linux/install-apps-linux.sh  # re-ensure the apps on an existing site (idempotent)
+./install.sh                                    # full deployment (unified installer)
+./infra/scripts/linux/up-linux.sh               # forwarder: install.sh full + setup-linux.sh converge
+./infra/scripts/linux/setup-linux.sh            # converge + verify the running stack (subsequent sessions)
+./infra/scripts/linux/setup-linux.sh --verify-only  # read-only health report
+./infra/scripts/linux/install-apps-linux.sh     # re-ensure the apps on an existing site (idempotent)
 ```
 
-`up-linux.sh` is the whole deployment: it builds the image, restores the demo
-site with demo data, installs all seven apps and starts the full stack (Metabase,
-Node-RED, planner, webhook sink). `setup-linux.sh` is the Linux equivalent of
-`setup.ps1`: it converges an existing stack, refreshes tokens as needed, rebuilds
-the Node-RED flow, wires an available ngrok tunnel, seeds the demo data and
-verifies the services. Use `--full` to delegate a rebuild to `up-linux.sh`;
-`--full --wipe` deletes named volumes and requires an explicit confirmation.
-`install-apps-linux.sh` only re-ensures the apps on an existing site.
+`up-linux.sh` is still the whole legacy deployment path: it runs `install.sh
+full` (build/pull the image, restore the demo site, install all seven apps,
+start the full stack — Metabase, Node-RED, planner, webhook sink) and then
+converges. `setup-linux.sh` converges an existing stack, refreshes tokens as
+needed, rebuilds the Node-RED flow, wires an available ngrok tunnel, seeds the
+demo data and verifies the services. Use `--full` to delegate a rebuild to the
+installer (`./install.sh full`); `--full --wipe` deletes named volumes and
+requires an explicit confirmation. `install-apps-linux.sh` only re-ensures the
+apps on an existing site.
 
 Full build ≈ 25–35 min. Status/down/logs (also usable directly):
 
