@@ -250,10 +250,11 @@ def run_add(
     steps.step_manifest(ctx)
 
 
-def run_converge(ctx: steps.Ctx, passthrough: List[str]) -> None:
+def run_converge(ctx: steps.Ctx, passthrough: Optional[List[str]]) -> None:
     """Delegate to the verified convergence scripts (tokens, ngrok tunnel,
     Node-RED flow rebuild, demo seeders). They remain the single source for
     demo-environment convergence; the installer owns bring-up and lifecycle."""
+    passthrough = list(passthrough or [])
     load_context(ctx, require_env=False)
     if os.name == "nt":
         script = ctx.root / "infra" / "scripts" / "windows" / "setup.ps1"

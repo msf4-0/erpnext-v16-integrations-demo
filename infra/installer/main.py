@@ -175,6 +175,25 @@ def main(argv=None) -> int:
         "install", "plan", "up", "add", "down", "status", "logs",
         "restart", "verify", "converge", "-h", "--help",
     }
+
+    # `converge` forwards arbitrary setup-script flags (--verify-only, --full,
+    # ...). argparse's REMAINDER cannot capture leading-dash tokens, so strip
+    # the global --dry-run by hand and pass the rest through untouched.
+    if argv and argv[0] == "converge":
+        rest = [a for a in argv[1:] if a != "--dry-run"]
+        dry = "--dry-run" in argv[1:]
+        ctx = steps.Ctx(
+            root=Path(__file__).resolve().parents[2],
+            selection=selectionmod.resolve(bundles.DEFAULT_BUNDLE),
+            dry_run=dry,
+        )
+        try:
+            lifecycle.run_converge(ctx, rest)
+        except steps.StepError as exc:
+            print(f"\nERROR: {exc}", file=sys.stderr)
+            return EXIT_FAIL
+        return EXIT_OK
+
     if not argv or argv[0] not in known:
         argv = ["install"] + argv
 
