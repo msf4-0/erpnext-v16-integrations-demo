@@ -112,11 +112,26 @@ class Compose:
         self.run("create")
 
     def start(self, *services: str) -> None:
-        """Start specific containers (create does not start anything)."""
+        """Start specific containers (create does not start anything).
+
+        Failures are NOT swallowed: `docker start` can fail on port
+        conflicts or a broken image, and a silent failure leaves the
+        container in "Created" - the install would then die much later at
+        an unrelated wait step with a misleading message.
+        """
         if not services:
             return
         names = [self.container_name(s) for s in services]
-        self._run_raw(["docker", "start", *names], check=False)
+        result = self._run_raw(["docker", "start", *names], check=False)
+        if result.returncode != 0:
+            # docker's own stderr was already streamed by _run_raw; add the
+            # per-container states so the failure has a name and place.
+            details = ", ".join(
+                f"{s}: {self.container_state(s) or 'missing'}" for s in services
+            )
+            raise ComposeError(
+                f"docker start failed (exit {result.returncode}) - states: {details}"
+            )
 
     def stop(self, *services: str) -> None:
         if not services:

@@ -289,9 +289,22 @@ def step_services(ctx: Ctx) -> None:
         ctx.compose.start(*services)
     else:
         ctx.log("no opt-in services in this selection (core stack only)")
+    # bench was only CREATED by step_up_core (deliberately: it must not boot
+    # before the seed restore when demo data is on). Start it HERE, after any
+    # seed/fragment work, before waiting for it - otherwise it sits in
+    # "Created" forever and every real install dies at the reachability wait.
+    ctx.log("starting bench...")
+    ctx.compose.start("bench")
     ctx.log("waiting for the bench container to become reachable...")
     if not ctx.compose.wait_exec_ok("bench", timeout_s=120, interval_s=2):
-        raise StepError("the bench container did not become reachable")
+        state = ctx.compose.container_state("bench") or "unknown"
+        hint = ""
+        if state == "created":
+            hint = (" (container never started - check `docker logs "
+                    f"{ctx.compose.container_name('bench')}`)")
+        raise StepError(
+            f"the bench container did not become reachable (state: {state}){hint}"
+        )
     ctx.log("bench is reachable.")
 
 
@@ -308,7 +321,14 @@ def step_provision(ctx: Ctx) -> None:
     ctx.compose.exec("bench", "mkdir", "-p", "/tmp/scripts", user="root",
                      check=False)
     ctx.compose.cp("ops/scripts/.", container, "/tmp/scripts/")
-    ctx.compose.exec("bench", "chown", "-R", "frappe:frappe", "/tmp/scripts",
+    # Resolve frappe's PRIMARY group inside the image instead of hard-coding
+    # "frappe:frappe": some image builds (e.g. comp_demo-bench:v16) have no
+    # frappe group at all (frappe's gid is root) and chown would die with
+    # "invalid group". `id -gn frappe` returns the real one; "root" is the
+    # fallback if the user cannot be resolved.
+    ctx.compose.exec("bench", "bash", "-lc",
+                     'chown -R "frappe:$(id -gn frappe 2>/dev/null || echo root)" '
+                     '/tmp/scripts',
                      user="root")
     # provision-base.sh sources lib/common.sh relative to its own directory.
     ctx.compose.exec("bench", "bash", "/tmp/scripts/provision-base.sh",

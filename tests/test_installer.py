@@ -7,6 +7,7 @@ or:
 """
 
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -20,6 +21,7 @@ import docker as dockermod  # noqa: E402
 import envfile  # noqa: E402
 import selection as selectionmod  # noqa: E402
 import state  # noqa: E402
+import steps  # noqa: E402
 
 
 class TestBundles(unittest.TestCase):
@@ -363,6 +365,118 @@ class TestComposeWrapper(unittest.TestCase):
                envs={"SITE_NAME": "frontend"})
         line = logged[-1]
         self.assertIn("exec -u root -e SITE_NAME=frontend -T bench bash -c true", line)
+
+
+class FakeCompose:
+    """Records every call so step logic can be tested without Docker."""
+
+    def __init__(self):
+        self.calls = []
+        self.started = []
+
+    def start(self, *services):
+        self.started.extend(services)
+        self.calls.append(("start",) + services)
+
+    def exec(self, service, *cmd, **kwargs):
+        self.calls.append(("exec", service) + cmd)
+        import subprocess as sp
+        return sp.CompletedProcess(list(cmd), 0, stdout="", stderr="")
+
+    def cp(self, src, container, dest):
+        self.calls.append(("cp", src, container, dest))
+
+    def wait_exec_ok(self, service, **kwargs):
+        self.calls.append(("wait_exec_ok", service))
+        return True
+
+    def container_name(self, service, index=1):
+        return f"proj-{service}-{index}"
+
+    def container_state(self, service):
+        return "running"
+
+    def logs(self, service, tail=100):
+        pass
+
+
+class TestStepServicesStartsBench(unittest.TestCase):
+    """Regression: the real-run proof caught bench stuck in 'Created' -
+    step_up_core only creates+starts db/redis, and nothing ever started
+    bench before wait_exec_ok('bench'). Dry-run hid it (wait short-circuits).
+    """
+
+    def test_base_selection_starts_bench_before_waiting(self):
+        sel = selectionmod.resolve("base")
+        ctx = steps.Ctx(root=ROOT, selection=sel, dry_run=False)
+        ctx.compose = FakeCompose()
+        steps.step_services(ctx)
+        self.assertIn("bench", ctx.compose.started,
+                      "bench must be started, not just created")
+        wait_idx = next(i for i, c in enumerate(ctx.compose.calls)
+                        if c[0] == "wait_exec_ok")
+        start_idx = next(i for i, c in enumerate(ctx.compose.calls)
+                         if c[0] == "start" and "bench" in c)
+        self.assertLess(start_idx, wait_idx,
+                        "bench must be started BEFORE the reachability wait")
+
+    def test_unreachable_bench_error_names_the_state(self):
+        sel = selectionmod.resolve("base")
+        ctx = steps.Ctx(root=ROOT, selection=sel, dry_run=False)
+
+        class StuckCompose(FakeCompose):
+            def wait_exec_ok(self, service, **kwargs):
+                return False
+
+            def container_state(self, service):
+                return "created"
+
+        ctx.compose = StuckCompose()
+        with self.assertRaises(steps.StepError) as cm:
+            steps.step_services(ctx)
+        self.assertIn("created", str(cm.exception))
+
+
+class TestStepProvisionChown(unittest.TestCase):
+    """Regression: comp_demo-bench:v16 has NO frappe group (frappe's gid is
+    root), so the legacy 'chown -R frappe:frappe' dies with 'invalid group'.
+    The engine must resolve the primary group inside the image instead."""
+
+    def test_chown_resolves_group_at_runtime(self):
+        sel = selectionmod.resolve("base")
+        ctx = steps.Ctx(root=ROOT, selection=sel, dry_run=False)
+        ctx.compose = FakeCompose()
+        steps.step_provision(ctx)
+        chowns = [c for c in ctx.compose.calls
+                  if c[0] == "exec" and any("chown" in str(part) for part in c)]
+        self.assertTrue(chowns, "a chown of /tmp/scripts must run")
+        cmd = " ".join(chowns[0])
+        self.assertIn("id -gn frappe", cmd,
+                      "chown must resolve frappe's group at runtime")
+        self.assertNotIn("frappe:frappe", cmd,
+                         "hard-coded frappe:frappe breaks group-less images")
+
+
+class TestComposeStartSurfacesFailure(unittest.TestCase):
+    """Regression: Compose.start swallowed docker-start failures, so a
+    port conflict or broken image left containers in 'Created' and the
+    install died later with a misleading 'not reachable' message."""
+
+    def test_start_raises_with_states_on_failure(self):
+        c = dockermod.Compose(pathlib.Path("."), "proj", dry_run=False)
+        failed = subprocess.CompletedProcess(["docker", "start"], 1,
+                                             stdout="", stderr="")
+        c._run_raw = lambda argv, **kw: failed
+        c.container_state = lambda s: "created"  # no docker dependency
+        with self.assertRaises(dockermod.ComposeError) as cm:
+            c.start("bench")
+        self.assertIn("docker start failed", str(cm.exception))
+        self.assertIn("bench", str(cm.exception))
+        self.assertIn("created", str(cm.exception))
+
+    def test_start_is_silent_on_success(self):
+        c = dockermod.Compose(pathlib.Path("."), "proj", dry_run=True)
+        c.start("bench")  # dry-run path must not raise or execute
 
 
 if __name__ == "__main__":
