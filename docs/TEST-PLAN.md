@@ -442,6 +442,38 @@ value/UX; **low** = cosmetic or environmental.
 | I-14 | prerequisites | the launcher required a host `python3`; on Windows the Microsoft Store alias satisfies `command -v` but fails when executed, and `DEPLOY.md` claimed "only Docker" was needed | `python3` resolved to `…\WindowsApps\python3` (Store alias) on the reference host; a machine without Python would pass the preflight and die at `validate-env.py` | medium | **FIXED** (this commit) — probe by executing, `python` fallback, 3.9+ enforced, docs list the real prerequisites |
 | I-15 | prerequisites | ARM64/Apple Silicon is untested and unpinned | `FROM ${ERPNEXT_BASE}` and no `platform:` anywhere in the compose/Dockerfile | medium | **OPEN** — documented as x86_64-only; no arm64 base guarantee |
 | I-16 | CI | the push-triggered `ci` workflow failed on **every** commit (14 in a row, including the P9 base); its build and smoke jobs had never once run | `validate` called `compose config` without `versions.env` (4 required variables missing); `repository-hygiene` flagged host paths in `infra/docker/move-docker-admin.ps1`; and `build-bench-image` passed no `ERPNEXT_BASE` build-arg while pushing to GHCR | high (CI had no signal) | **FIXED** `6a720da` — env file added, host-migration helper exempted, base arg read from `versions.env`, image built with `load:true` and no GHCR push. Run `44281356855` on `6a720da` is **green** (all three jobs, import smoke included) |
+| I-17 | installer | the unified installer never started `bench`: `step_up_core` creates all containers but starts only db/redis; every REAL install (any bundle) died at "bench did not become reachable" after 120 s | isolated proof run `comp_demo_p_uni`: bench/seed stuck in `Created`; dry-run hid it (`wait_exec_ok` short-circuits) | critical (all installs) | **FIXED** `2bfc4e5` — `step_services` starts bench before the wait; error names the container state |
+| I-18 | installer | provisioning died `chown: invalid group: 'frappe:frappe'` on `comp_demo-bench:v16` | the image has no `frappe` group (frappe uid 1000, gid root); the legacy ops scripts guard this (`|| true`), the ported engine line did not | high | **FIXED** `2bfc4e5` — group resolved at runtime: `chown -R "frappe:$(id -gn frappe \|\| echo root)"` |
+| I-19 | installer | `Compose.start` swallowed `docker start` failures (`check=False`): a port conflict (e.g. host 3001 taken by the live planner) left the container in `Created` and surfaced much later with a misleading message | proof B hit exactly this on `comp_demo_p_uni-scheduler-1` | medium | **FIXED** `2bfc4e5` — start failures raise immediately naming each container's state |
+
+### Unified-installer proof run (2026-12-16, branch `feat/unified-installer`)
+
+Disposable isolated project `comp_demo_p_uni` (copy of the repo in
+`/tmp/opencode/uni-proof`, ports renumbered 18000/19000/13001; the live
+`comp_demo` stack was never touched — its container uptimes were identical
+before and after). Image reuse only (`--skip-build`, local
+`comp_demo-bench:v16`); no image builds.
+
+- **Proof A — base install: PASS.** `./install.sh base --skip-build
+  --demo-data off` → compose model renders exactly the 5 core services,
+  site answers `/api/method/ping` with 200, `.compdemo/manifest.json`
+  records `bundle=base, apps=[]`. (I-17/I-18 were found and fixed here.)
+- **Proof B — service-only `add`: PASS.** `./install.sh add planning
+  --skip-build` logged "app set unchanged - no image rebuild will run"
+  and "services added: scheduler (no rebuild needed)"; only the scheduler
+  container appeared (healthy on the renumbered port); the manifest moved
+  to `bundle=planning, fragments=[planner.yml], apps=[]` with **no docker
+  build** — the Q4 rebuild-detection semantics proven. Known caveat of
+  image reuse: the site still shows all 7 baked apps (`list-apps`), which
+  is an artifact of the pre-baked full image, not of the selection (I-13
+  already says never judge from `list-apps`).
+- **Proof C — isolation: PASS.** `comp_demo` containers unchanged
+  (uptimes identical before/after); teardown `./install.sh down --volumes
+  --yes` removed every `comp_demo_p_uni` container, volume and network.
+- One designed-as-intended soft warning observed: the planner-schema step
+  could not group demo Work Orders ("no Work Orders to group") because a
+  base/planning install has no demo data — a warning, not a failure, and
+  the pipeline continued to a clean finish.
 
 ---
 
