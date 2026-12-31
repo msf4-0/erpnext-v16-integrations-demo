@@ -44,6 +44,27 @@ finally:
 print(json.dumps(list(apps)))
 '''
 
+PRUNE_INSTALLED_SNIPPET = r'''
+import json, os, sys
+import frappe
+site = sys.argv[1]
+remove = set(sys.argv[2:])
+os.chdir("sites")
+frappe.init(site=site, sites_path=".")
+frappe.connect()
+try:
+    installed = list(frappe.get_installed_apps())
+    kept = [a for a in installed if a not in remove]
+    if kept != installed:
+        frappe.db.set_global("installed_apps", json.dumps(kept))
+        for app in remove:
+            frappe.db.delete("Installed Application", {"app_name": app})
+        frappe.db.commit()
+    print(json.dumps(kept))
+finally:
+    frappe.destroy()
+'''
+
 DOCTYPE_SNIPPET = r'''
 import glob, json, os, sys
 import frappe
@@ -211,6 +232,53 @@ def remove_from_apps_txt(bench_dir, app):
     return changed
 
 
+def prune_missing_sources(bench_dir, site):
+    """Drop apps.txt entries whose apps/<app> directory is missing.
+
+    Must run before any frappe.init()/bench call: frappe scans these files and
+    imports every listed app, so a stale entry crashes with ModuleNotFoundError
+    before the optional-app skip logic can run.
+    """
+    removed = []
+    rels = ("apps.txt", "sites/apps.txt", f"sites/{site}/apps.txt")
+    for rel in rels:
+        path = Path(bench_dir) / rel
+        if not path.is_file():
+            continue
+        lines = path.read_text(encoding="utf-8").splitlines()
+        keep = []
+        for line in lines:
+            app = line.strip()
+            if (app and app not in ("frappe", "erpnext")
+                    and not (Path(bench_dir) / "apps" / app).is_dir()):
+                if app not in removed:
+                    removed.append(app)
+                    warn(f"app '{app}' is listed in {rel} but apps/{app} is "
+                         "missing - removed the stale entry")
+                continue
+            keep.append(line)
+        if len(keep) != len(lines):
+            path.write_text("\n".join(keep) + ("\n" if keep else ""),
+                            encoding="utf-8")
+    return removed
+
+
+def prune_installed_apps(bench_dir, site, apps):
+    if not apps:
+        return None
+    proc = run([sys.executable, "-c", PRUNE_INSTALLED_SNIPPET, site, *apps],
+               cwd=bench_dir, capture=True)
+    if proc.returncode != 0:
+        detail = ((proc.stderr or "") + "\n" + (proc.stdout or "")).strip().splitlines()
+        err("could not remove stale installed app record(s): " +
+            (detail[-1] if detail else f"rc={proc.returncode}"))
+        return None
+    try:
+        return json.loads((proc.stdout or "").strip().splitlines()[-1])
+    except (json.JSONDecodeError, IndexError):
+        return None
+
+
 def missing_doctypes(bench_dir, site, apps):
     if not apps:
         return [], True
@@ -247,6 +315,13 @@ def run_inside(args):
             apps.append(extra)
 
     active, deferred, failed, missing_optional = [], [], [], []
+    stale_listed = prune_missing_sources(bench_dir, site)
+    for app in stale_listed:
+        if app in optional:
+            warn(f"optional app '{app}' removed from apps.txt (source missing) "
+                 "- install it later")
+            if not any(a == app for a, _ in deferred):
+                deferred.append((app, "source not available (removed stale apps.txt entry)"))
     for app in apps:
         is_optional = app in optional
         if app in skip_names:
@@ -277,6 +352,29 @@ def run_inside(args):
             "see the error above.")
         return 1
     say("-- installed before this run: " + " ".join(db_list))
+
+    db_missing = [a for a in db_list
+                  if a not in ("frappe", "erpnext")
+                  and not (bench_dir / "apps" / a).is_dir()]
+    for app in db_missing:
+        if app in optional:
+            warn(f"optional app '{app}' is recorded as installed on {site} "
+                 f"but apps/{app} is missing")
+            if not any(a == app for a, _ in deferred):
+                deferred.append((app, "source not available (stale DB entry)"))
+        else:
+            warn(f"app '{app}' is recorded as installed on {site} but "
+                 f"apps/{app} is missing")
+    if not args.verify_only:
+        removable = [a for a in db_missing if a in optional]
+        if removable:
+            pruned = prune_installed_apps(bench_dir, site, removable)
+            if pruned is None:
+                failed.append("installed-apps-cleanup")
+            else:
+                db_list = pruned
+                say("-- removed missing optional app(s) from installed_apps: " +
+                    " ".join(removable))
 
     apps_txt_changed = False
     for app in active:
