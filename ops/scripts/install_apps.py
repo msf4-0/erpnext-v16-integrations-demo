@@ -542,7 +542,7 @@ def run_host(args):
     for argv in (
         ["docker", "cp", str(script), f"{container}:{SCRIPT_IN_CONTAINER}"],
         ["docker", "exec", "-u", "root", container,
-         "chown", "frappe:frappe", SCRIPT_IN_CONTAINER],
+         "chmod", "644", SCRIPT_IN_CONTAINER],
     ):
         proc = subprocess.run(argv, text=True, capture_output=True)
         if proc.returncode != 0:
