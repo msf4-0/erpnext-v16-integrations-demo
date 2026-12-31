@@ -79,7 +79,7 @@ param(
     [switch]$ForceFlow,
     [switch]$Planner,
     [switch]$NonInteractive,
-    [switch]$SkipTunnel
+    [switch]$SkipTunnel,
     [switch]$SkipOptionalApps
 )
 
