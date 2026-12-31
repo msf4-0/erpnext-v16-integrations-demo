@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -28,6 +29,20 @@ DEFAULT_OPTIONAL = ("mes_oee",)
 DEFAULT_BENCH_DIR = "/home/frappe/frappe-bench"
 DEFAULT_LIST_FILE = "/usr/local/bin/comp-demo-apps.list"
 SCRIPT_IN_CONTAINER = "/tmp/install_apps.py"
+
+INSTALLED_SNIPPET = r'''
+import json, os, sys
+import frappe
+site = sys.argv[1]
+os.chdir("sites")
+frappe.init(site=site, sites_path=".")
+frappe.connect()
+try:
+    apps = frappe.get_installed_apps()
+finally:
+    frappe.destroy()
+print(json.dumps(list(apps)))
+'''
 
 DOCTYPE_SNIPPET = r'''
 import glob, json, os, sys
@@ -124,15 +139,33 @@ def bench_exe(bench_dir):
     return "bench"
 
 
-def db_apps(bench, bench_dir, site):
-    proc = run([bench, "--site", site, "execute", "frappe.get_installed_apps"],
+def db_apps(bench_dir, site):
+    proc = run([sys.executable, "-c", INSTALLED_SNIPPET, site],
                cwd=bench_dir, capture=True)
+    raw = (proc.stdout or "").strip()
     if proc.returncode != 0:
+        detail = ((proc.stderr or "") + "\n" + raw).strip().splitlines()
+        err("could not read installed apps from the site database: " +
+            (detail[-1] if detail else f"rc={proc.returncode}"))
         return []
-    raw = proc.stdout or ""
-    for ch in "[]'\"(),":
-        raw = raw.replace(ch, " ")
-    return [tok for tok in raw.split() if tok]
+    try:
+        value = json.loads(raw.splitlines()[-1] if raw else "[]")
+        if isinstance(value, list):
+            return [str(a) for a in value]
+    except json.JSONDecodeError:
+        pass
+    err("unexpected frappe.get_installed_apps output: " +
+        (raw[-300:] or "<empty>"))
+    return []
+
+
+def run_bench(bench, bench_dir, bench_args, capture=False):
+    proc = run([bench, *bench_args], cwd=bench_dir, capture=capture)
+    if proc.returncode in (126, 127) and os.path.exists("/bin/bash"):
+        command = ("cd " + shlex.quote(str(bench_dir)) + " && bench " +
+                   " ".join(shlex.quote(a) for a in bench_args) + " < /dev/null")
+        proc = run(["bash", "-lc", command], capture=capture)
+    return proc
 
 
 def pth_dir(bench_dir):
@@ -192,7 +225,7 @@ def missing_doctypes(bench_dir, site, apps):
 
 def run_inside(args):
     bench_dir = Path(args.bench_dir)
-    site = args.site
+    site = str(args.site).strip()
     bench = bench_exe(bench_dir)
     optional = set(names(" ".join(args.optional))
                    or names(os.environ.get("OPTIONAL_APPS", ""))
@@ -238,9 +271,10 @@ def run_inside(args):
             continue
         active.append(app)
 
-    db_list = db_apps(bench, bench_dir, site)
+    db_list = db_apps(bench_dir, site)
     if not db_list:
-        err("'frappe.get_installed_apps' returned nothing - the site is not usable.")
+        err(f"could not determine installed apps for site '{site}' - "
+            "see the error above.")
         return 1
     say("-- installed before this run: " + " ".join(db_list))
 
@@ -277,7 +311,7 @@ def run_inside(args):
                     str(bench_dir / "apps" / app) + "\n", encoding="utf-8")
             except OSError as exc:
                 warn(f"could not write {app}.pth: {exc}")
-        proc = run([bench, "--site", site, "install-app", app], cwd=bench_dir)
+        proc = run_bench(bench, bench_dir, ["--site", site, "install-app", app])
         if proc.returncode != 0:
             msg = f"'bench install-app {app}' failed"
             if is_optional:
@@ -288,7 +322,7 @@ def run_inside(args):
                 failed.append(app)
             continue
         to_install.append(app)
-        fresh = db_apps(bench, bench_dir, site)
+        fresh = db_apps(bench_dir, site)
         if app not in fresh:
             msg = f"'{app}' is not in tabInstalled Application after install-app"
             if is_optional:
@@ -325,17 +359,17 @@ def run_inside(args):
             reasons.append("FORCE_MIGRATE")
         if reasons:
             say("== migrate (once; reason: " + " ".join(reasons) + " ) ==")
-            proc = run([bench, "--site", site, "migrate", "--skip-search-index"],
-                       cwd=bench_dir)
+            proc = run_bench(bench, bench_dir,
+                             ["--site", site, "migrate", "--skip-search-index"])
             if proc.returncode != 0:
                 err("'bench migrate' failed after installing apps.")
                 failed.append("migrate")
-            run([bench, "--site", site, "clear-cache"], cwd=bench_dir, capture=True)
-            run([bench, "--site", site, "clear-website-cache"], cwd=bench_dir, capture=True)
+            run_bench(bench, bench_dir, ["--site", site, "clear-cache"], capture=True)
+            run_bench(bench, bench_dir, ["--site", site, "clear-website-cache"], capture=True)
         else:
             say("== apps installed, registered and synced - migrate skipped ==")
 
-        db_list = db_apps(bench, bench_dir, site)
+        db_list = db_apps(bench_dir, site)
         check_after = [a for a in active if a in db_list
                        and a not in deferred_names and a not in ("frappe", "erpnext")]
         missing_after, checked_after = missing_doctypes(bench_dir, site, check_after)
@@ -355,7 +389,7 @@ def run_inside(args):
                 cfg["installed_apps"] = db_list
                 cfg_path.write_text(json.dumps(cfg, indent=1), encoding="utf-8")
                 say("site_config: installed_apps -> " + " ".join(db_list))
-                run([bench, "--site", site, "clear-cache"], cwd=bench_dir, capture=True)
+                run_bench(bench, bench_dir, ["--site", site, "clear-cache"], capture=True)
             else:
                 say("site_config: installed_apps already current")
         except Exception as exc:
@@ -367,7 +401,7 @@ def run_inside(args):
             failed.append("doctypes")
         say("== verify-only: no changes made ==")
 
-    db_list = db_apps(bench, bench_dir, site)
+    db_list = db_apps(bench_dir, site)
     say("-- installed (db): " + " ".join(db_list))
     for app in active:
         if app in deferred_names:
@@ -417,7 +451,7 @@ def run_host(args):
             err(" ".join(argv) + " failed: " +
                 ((proc.stderr or proc.stdout or "").strip()[:400]))
             return 1
-    cmd = ["docker", "exec", "-u", "frappe",
+    cmd = ["docker", "exec", "-u", "frappe", "-w", args.bench_dir,
            "-e", "HOME=/home/frappe", "-e", "PYTHONDONTWRITEBYTECODE=1",
            container, f"{args.bench_dir}/env/bin/python", SCRIPT_IN_CONTAINER,
            "--inside", "--bench-dir", args.bench_dir, "--site", args.site]
