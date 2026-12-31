@@ -146,6 +146,7 @@ RUN set -eu; \
 # The canonical first-time installer is baked in so the `seed` one-shot service
 # and the bench container run the SAME code path (no bind mount needed).
 COPY --chown=frappe:frappe ops/scripts/install-all-apps.sh /usr/local/bin/install-all-apps.sh
+COPY --chown=frappe:frappe ops/scripts/install_apps.py /usr/local/bin/install_apps.py
 COPY --chown=frappe:frappe infra/docker/entrypoint.sh /usr/local/bin/comp-demo-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/install-all-apps.sh /usr/local/bin/comp-demo-entrypoint.sh
 

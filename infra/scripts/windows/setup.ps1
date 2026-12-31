@@ -80,6 +80,7 @@ param(
     [switch]$Planner,
     [switch]$NonInteractive,
     [switch]$SkipTunnel
+    [switch]$SkipOptionalApps
 )
 
 $ErrorActionPreference = 'Stop'
@@ -554,71 +555,29 @@ if ($siteCheck.Code -ne 0 -or -not $siteCheck.Output.Trim()) {
     # orphans, and the app still looks installed. The canonical installer checks
     # every DocType each app ships and re-migrates when any is missing, so run
     # the checkout's copy (newer than whatever the image baked) on every pass.
-    $apps = (Invoke-Bench 'cat /home/frappe/frappe-bench/sites/apps.txt' -Capture).Output
-    $appsMissing = @()
-    foreach ($app in @('frappe', 'erpnext', 'barcode_shrdc', 'shopify', 'item_tracking', 'metabase_integration', 'my_invois')) {
-        if ($apps -match "(?m)^\s*$([regex]::Escape($app))\s*$") { Write-Ok "app $app listed in apps.txt" } else { Write-Warn "app $app missing from apps.txt"; $appsMissing += $app }
-    }
-    $installerSrc = Join-Path $OpsDir 'scripts\install-all-apps.sh'
-    if (Test-Path $installerSrc) {
-        Invoke-Docker -Arguments @('cp', $installerSrc, "${BenchName}:/tmp/install-all-apps.sh") -Capture | Out-Null
-        Invoke-BenchRoot 'chown frappe:frappe /tmp/install-all-apps.sh' -Capture | Out-Null
-        if ($VerifyOnly) {
-            # hex literals: quoted strings do not survive PowerShell -> bash -lc
-            $dtNames = '0x547261636b6564204974656d, 0x426172636f6465205072696e74696e67'   # Tracked Item, Barcode Printing
-            $dtSql = "select count(*) from tabDocType where name in ($dtNames)"
-            $dtRaw = (Invoke-Bench ("cd /home/frappe/frappe-bench && bench --site $siteName mariadb -N -B -e '" + $dtSql + "'") -Capture).Output
-            $dtCount = if ($dtRaw -match '(?m)^\s*(\d+)\s*$') { [int]$Matches[1] } else { -1 }
-            if ($dtCount -eq 2) { Write-Ok 'custom app DocTypes present (Tracked Item, Barcode Printing)' }
-            else { Write-Fail "custom app DocTypes missing ($dtCount/2 of Tracked Item, Barcode Printing) - run .\setup.ps1 without -VerifyOnly to re-sync them" }
-        } else {
-            Write-Info 'ensuring every app is installed AND its DocTypes are synced (install-all-apps.sh)'
-            $inst = Invoke-Bench "cd /home/frappe/frappe-bench && SITE_NAME=$siteName bash /tmp/install-all-apps.sh" -Capture
-            $inst.Output -split "`n" | Where-Object { $_ -match 'migrate|missing|ERROR|present on the site|reason' } | ForEach-Object { Write-Info $_.Trim() }
-            if ($inst.Code -eq 0) {
-                if ($inst.Output -match '== migrate') { Write-Change 'apps re-synced (missing DocTypes restored by bench migrate)' }
-                else { Write-Ok 'all apps installed and every app DocType present' }
-            } else {
-                Write-Fail "install-all-apps.sh exited $($inst.Code) - run it by hand to see the full log"
-            }
-        }
-    } elseif ($appsMissing.Count -gt 0) {
-        Write-Fail ("apps missing from apps.txt: " + ($appsMissing -join ', '))
-    }
 
-    # --- install whatever the site is missing --------------------------
-    # A site can exist with ONLY frappe+erpnext (bench new-site, a hand-built
-    # site), while sites/apps.txt lists every app - data/seeds/seed-site.sh:61 writes
-    # that file itself, before anything is installed. So the file list above
-    # proves nothing. Ask the database, then install the difference with the
-    # canonical installer: ordered, idempotent, and it fails loudly
-    # (ops/scripts/install-all-apps.sh).
-    $expectedApps = @('frappe', 'erpnext', 'barcode_shrdc', 'shopify', 'item_tracking', 'metabase_integration', 'my_invois')
-    $installedOut = (Invoke-Bench "cd /home/frappe/frappe-bench && bench --site $siteName execute frappe.get_installed_apps" -Capture).Output
-    $missingApps = @($expectedApps | Where-Object { $installedOut -notmatch ('"' + [regex]::Escape($_) + '"') })
-    if ($missingApps.Count -eq 0) {
-        Write-Ok 'all 7 apps are installed on the site'
-    } elseif ($VerifyOnly) {
-        Write-Fail ("app(s) not installed on the site: " + ($missingApps -join ', ') + " - the demo will look like plain ERPNext (fix: re-run setup.ps1)")
+    # Apps are installed/verified by Python only (one implementation shared
+    # with Linux). Missing optional apps (e.g. mes_oee) are warnings only.
+    $appsScript = Join-Path $OpsDir 'scripts\install_apps.py'
+    if (-not (Test-Path $appsScript)) {
+        Write-Fail "missing $appsScript"
     } else {
-        Write-Info ("app(s) missing: " + ($missingApps -join ', ') + " - installing with the canonical installer")
-        $installerPath = "/usr/local/bin/install-all-apps.sh"
-        $hasImageCopy = ((Invoke-Bench "test -f $installerPath && echo yes || echo no" -Capture).Output -match 'yes')
-        if (-not $hasImageCopy) {
-            # An older (pre-P7) bench image has no baked copy. The repo always
-            # does, and `bash script` needs read permission only, not +x.
-            $repoInstaller = Join-Path $OpsDir 'scripts/install-all-apps.sh'
-            if (-not (Test-Path $repoInstaller)) { throw "no installer available: $repoInstaller is missing" }
-            Invoke-Docker -Arguments @('cp', $repoInstaller, "${BenchName}:/tmp/install-all-apps.sh") -Capture | Out-Null
-            $installerPath = "/tmp/install-all-apps.sh"
-            Write-Info 'bench image has no /usr/local/bin/install-all-apps.sh - staging the repo copy'
+        $appArgs = @($appsScript, '--container', $BenchName, '--site', $siteName)
+        if ($VerifyOnly) { $appArgs += '--verify-only' }
+        if ($SkipOptionalApps) { $appArgs += '--skip-optional-apps' }
+        $appRes = Invoke-Native -Exe $py.Source -Arguments $appArgs -Capture
+        $appRes.Output -split "`n" | ForEach-Object {
+            $line = $_.Trim()
+            if (-not $line) { return }
+            if ($line -match '^WARN\b') { Write-Warn ($line -replace '^WARN\s+', '') }
+            elseif ($line -match '^ERROR\b') { Write-Fail ($line -replace '^ERROR\s+', '') }
+            elseif ($line -match '^-- |^== |^import ok|^site_config') { Write-Info $line }
+            else { Write-Host "  $line" }
         }
-        $inst = Invoke-Bench "cd /home/frappe/frappe-bench && SITE_NAME=$siteName bash $installerPath" -Capture
-        $inst.Output -split "`n" | Where-Object { $_ -match '^-- (installing|present|skip|installed)|^== |^ERROR|^import ok' } | ForEach-Object { Write-Info $_.Trim() }
-        if ($inst.Code -ne 0) {
-            Write-Fail "install-all-apps.sh exited $($inst.Code) - the site is still missing apps (see the lines above)"
+        if ($appRes.Code -eq 0) {
+            Write-Ok 'required apps installed, registered and synced (optional apps may be deferred)'
         } else {
-            Write-Change ("installed the missing app(s): " + ($missingApps -join ', '))
+            Write-Fail 'required app(s) missing or broken - see ERROR lines above'
         }
     }
 
