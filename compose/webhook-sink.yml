@@ -1,0 +1,32 @@
+# compose/webhook-sink.yml - tunnel-free webhook receiver (opt-in fragment).
+#
+# ERPNext can post Delivery Note / Stock Entry / Stock Reconciliation webhooks
+# here instead of through ngrok. See
+# integrations/webhooks/webhook-sink/README.md.
+#
+# PATH RULE: relative paths in this file resolve against compose/ (see the
+# note in planner.yml), hence the `../` prefix on the server mount.
+
+services:
+  webhook-sink:
+    image: python:3.12-alpine
+    command: ["python", "/app/server.py"]
+    ports:
+      - "${WEBHOOK_SINK_PORT:-8088}:8088"
+    volumes:
+      - ../integrations/webhooks/webhook-sink:/app:ro
+      - webhook_sink_data:/data
+    environment:
+      SINK_PORT: 8088
+      SINK_DATA: /data/received.jsonl
+      FORWARD_URL: ${FORWARD_URL:-}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8088/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  webhook_sink_data:

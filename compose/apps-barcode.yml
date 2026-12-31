@@ -1,0 +1,19 @@
+# compose/apps-barcode.yml - opt-in fragment: bake barcode_shrdc into the image.
+#
+# Included by full.yml. Compose deep-merges this bench.build.args into the
+# core bench service's build args (docker-compose.yml), so the image build
+# receives BENCH_APPS_BARCODE alongside ERPNEXT_BASE. The resolver inside the
+# image (infra/docker/select-apps.sh) treats a NON-EMPTY value as "include
+# this app" (and switches the whole build into per-app selection mode);
+# unset/empty leaves the default alone (all vendored apps baked).
+#
+# Selection semantics (full matrix in infra/docker/select-apps.sh):
+#   * nothing set anywhere        -> every vendored app is baked (default)
+#   * BENCH_APPS_BARCODE=1 (etc.) -> ONLY the explicitly enabled apps
+#   * BENCH_APPS=none             -> no custom apps at all (master wins)
+
+services:
+  bench:
+    build:
+      args:
+        BENCH_APPS_BARCODE: ${BENCH_APPS_BARCODE:-}

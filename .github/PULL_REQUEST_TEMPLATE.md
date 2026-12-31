@@ -21,5 +21,5 @@
 
 - [ ] No `F:\`, `C:\Users` or other machine-specific paths in scripts/workflows
 - [ ] No secrets, tokens or `.env` committed
-- [ ] Every app under `repos/` still has a non-empty `hooks.py`
+- [ ] Every app under `apps/` still has a non-empty `hooks.py`
 - [ ] README capability table updated if a feature's status changed

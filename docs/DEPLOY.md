@@ -6,7 +6,7 @@ manually copied app folders, and no files from the original developer's machine
 are required.
 
 The repository ships the five custom applications' source (git-tracked under
-`repos/`). The bench image bakes them in at build time on top of the pinned
+`apps/`). The bench image bakes them in at build time on top of the pinned
 `frappe/erpnext` base, and one image-baked installer puts them on the site. There
 is no second, competing installation path.
 
@@ -36,7 +36,7 @@ the launcher dies later. `up-linux.sh` probes by executing (`python3 -c …`, th
 <https://python.org> if you see that error.
 
 Linux/macOS: use `bash`, not `sh`. Windows: use **Git Bash** or WSL for the
-`.sh` scripts, or the PowerShell launchers `setup/up.ps1` / `setup/start.ps1` —
+`.sh` scripts, or the PowerShell launchers `infra/scripts/windows/up.ps1` / `infra/scripts/windows/start.ps1` —
 the Docker artefacts are identical either way.
 
 Ports used by default: `8000` (ERPNext), `1880` (Node-RED), `3001` (planner),
@@ -69,7 +69,7 @@ base for the bench image; change it only deliberately.
 Linux / macOS / WSL / Git Bash:
 
 ```bash
-bash ./setup/up-linux.sh
+bash ./infra/scripts/linux/up-linux.sh
 ```
 
 `COMPOSE_PROJECT_NAME` in `.env` selects the Compose project (default
@@ -82,7 +82,7 @@ into `C:/…`.
 Windows (PowerShell, native — no Git Bash needed):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\setup\up.ps1
+powershell -ExecutionPolicy Bypass -File .\infra\scripts\windows\up.ps1
 ```
 
 Both run the same compose project and produce the same stack; the PowerShell
@@ -91,14 +91,14 @@ launcher is not a wrapper around the shell script, it is the Windows path.
 That is the whole deployment. In order, it:
 
 1. validates `.env` and `versions.env`;
-2. builds the bench image from `bake/bench.Dockerfile` (pulls the pinned
-   `frappe/erpnext` base, copies **all five** custom apps from `repos/`,
+2. builds the bench image from `infra/docker/bench.Dockerfile` (pulls the pinned
+   `frappe/erpnext` base, copies **all five** custom apps from `apps/`,
    installs every app's Python dependencies, then *fails the build* if any app
    source is missing, is not a valid Frappe app, or cannot be imported);
 3. starts `db`, `redis-cache`, `redis-queue` and the one-shot `seed` service,
    then `bench`, `metabase`, `node-red`, `scheduler` and `webhook-sink` (so
    every endpoint in §5 is live after the one command);
-4. `seed` restores the prepared demo site (`seed/frontend-database.sql.gz`)
+4. `seed` restores the prepared demo site (`data/seeds/frontend-database.sql.gz`)
    plus the Metabase metadata, so the demo data exists on first boot;
 5. runs the canonical installer `/usr/local/bin/install-all-apps.sh`, which
    installs every missing app in dependency order, migrates once, and verifies
@@ -109,16 +109,17 @@ For later sessions, use the Bash converge script rather than rebuilding the
 stack:
 
 ```bash
-bash ./setup/setup-linux.sh
+bash ./infra/scripts/linux/setup-linux.sh
 ```
 
-It is the Linux equivalent of `setup/setup.ps1`: it starts or repairs the
+It is the Linux equivalent of `infra/scripts/windows/setup.ps1`: it starts or repairs the
 existing services, ensures the apps and demo data are present, validates or
 rotates the ERPNext and Shopify tokens, rebuilds the Node-RED flow when needed,
 and configures available ngrok webhooks. Use
-`bash ./setup/setup-linux.sh --verify-only` for a read-only health report.
-`--full` delegates to `up-linux.sh`; `--full --wipe` removes named volumes,
-including the database, and requires typing `wipe` (or passing `--yes`).
+`bash ./infra/scripts/linux/setup-linux.sh --verify-only` for a read-only health report.
+`--full` delegates the rebuild to the unified installer (`./install.sh full`);
+`--full --wipe` removes named volumes, including the database, and requires
+typing `wipe` (or passing `--yes`).
 
 Expected app list (order of installation):
 
@@ -129,14 +130,14 @@ item_tracking  metabase_integration  my_invois
 
 `eu_einvoice` (EU e-invoicing) is **not** part of the default build. The demo's
 e-invoicing story is Malaysia LHDN / MyInvois via `my_invois`. The EU source is
-still vendored under `repos/eu_einvoice` for reference; it is not copied into the
+still vendored under `apps/eu-einvoice` for reference; it is not copied into the
 image and not installed.
 
 ### What the demo data is
 
 A deliberately small go-kart dataset, created by
-`sandbox/scripts/seed-gokart-demo.py` (and baked into
-`seed/frontend-database.sql.gz`, which is what a normal clone restores):
+`ops/scripts/seed-gokart-demo.py` (and baked into
+`data/seeds/frontend-database.sql.gz`, which is what a normal clone restores):
 
 | Item | Rate (selling) | Notes |
 |---|---|---|
@@ -159,10 +160,10 @@ seconds: the site already exists, so `seed` and the installer both exit early.
 published to a public registry: the GHCR package is private to the company, so a
 clone on someone else's machine cannot pull it.
 
-`setup/pull-bench.ps1` therefore does not invent a remote: with no
+`infra/scripts/windows/pull-bench.ps1` therefore does not invent a remote: with no
 `BENCH_IMAGE` namespaced ref, no `BENCH_PULL_GHCR=1` and no `BENCH_BUNDLE_URL`
 it reports that a build is required and exits, and the stack builds
-`bake/bench.Dockerfile` locally (25–40 min, once).
+`infra/docker/bench.Dockerfile` locally (25–40 min, once).
 
 If you *do* have somewhere to host the ~3 GB image (an internal registry, an SMB
 share, a `docker save` tarball), two opt-ins exist:
@@ -179,7 +180,7 @@ Nothing in the default flow depends on any of them.
 
 | Workflow | Command | What it does |
 |---|---|---|
-| **Restore demo data** (default) | `bash ./setup/up-linux.sh` (Windows: `.\setup\up.ps1`) | restores `seed/frontend-database.sql.gz`, then installs any app the dump predates |
+| **Restore demo data** (default) | `bash ./infra/scripts/linux/up-linux.sh` (Windows: `.\infra\scripts\windows\up.ps1`) | restores `data/seeds/frontend-database.sql.gz`, then installs any app the dump predates |
 | **From-scratch site** | `docker compose --env-file .env --env-file versions.env exec bench bash /tmp/comp-demo-bootstrap/provision-base.sh 16` | `bench new-site` + installs every app, **no demo data** |
 
 Running both against the same `bench_sites` volume is not needed and not
@@ -198,7 +199,7 @@ a **new Compose project name and volumes** (never `down -v` on a live stack).
 ## 6. Verify the seven apps
 
 ```bash
-./sandbox/scripts/verify-deployment.sh
+./ops/scripts/verify-deployment.sh
 ```
 
 Read-only, seven checks: Compose config, bench/db containers, `bench version`,
@@ -214,7 +215,7 @@ installed site. The verifier prints it for information only. The script takes
 
 ```bash
 PROJECT=comp_demo_cold ERPNEXT_PORT=18001 SITE_NAME=frontend \
-  bash ./sandbox/scripts/verify-deployment.sh
+  bash ./ops/scripts/verify-deployment.sh
 ```
 
 An unknown argument now aborts with exit code 2 instead of silently verifying
@@ -224,7 +225,8 @@ Equivalent manual commands:
 
 ```bash
 # Every compose command in this document needs BOTH env files.
-# docker-compose.yml guards ERPNEXT_BASE, MARIADB, NODE_RED and METABASE with
+# The compose files (docker-compose.yml + compose/ fragments) guard
+# ERPNEXT_BASE, MARIADB, NODE_RED and METABASE with
 # `:?` and refuses to parse without them ("Load versions.env before starting
 # Compose"). `docker compose exec` happens to work without them; up/create/
 # build/stop/ps do not.
@@ -240,7 +242,7 @@ curl -H "Host: frontend" http://localhost:8000/api/method/ping
 Retiring a demo Item leaves `Sales Order` / `Quotation` rows whose item line no
 longer resolves; opening one shows a blank row, and `Create > Request for Raw
 Material` then opens an **empty** dialog instead of the "No Items with Bill of
-Materials" message. `sandbox/scripts/prune-orphan-demo-docs.py` finds those rows:
+Materials" message. `ops/scripts/prune-orphan-demo-docs.py` finds those rows:
 
 ```bash
 # dry run (default) — prints what it would remove, touches nothing
@@ -275,10 +277,10 @@ It is never part of any documented flow.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Build fails: `apps/<app>/<app>/hooks.py is missing` | `repos/` is incomplete (shallow export, partial clone, antivirus quarantine) | re-clone; `git status` must be clean; the guard fails loudly on purpose |
+| Build fails: `apps/<app>/<app>/hooks.py is missing` | `apps/` is incomplete (shallow export, partial clone, antivirus quarantine) | re-clone; `git status` must be clean; the guard fails loudly on purpose |
 | Build fails during `pip install` | no network to PyPI | check connectivity, then re-run `$DC build bench` (layers are cached) |
 | Build fails in the import smoke test | an app's dependency did not install | read the `IMPORT FAILED:` line; it names the app and the module |
-| `seed` exits 1: no site and no dump | `seed/frontend-database.sql.gz` missing (e.g. Git LFS not pulled) | `git lfs pull`, or provision from scratch (section 4) |
+| `seed` exits 1: no site and no dump | `data/seeds/frontend-database.sql.gz` missing (e.g. Git LFS not pulled) | `git lfs pull`, or provision from scratch (section 4) |
 | `ERROR: install-all-apps finished INCOMPLETE` | an app failed to install | the failed names are printed; run `$DC exec -T bench bash /usr/local/bin/install-all-apps.sh` for the full log |
 | Site 500s with `(1045) Access denied` | container got a new bridge IP after restart | self-healing grant runs at every container start; `$DC restart bench` re-runs it |
 | `404 localhost does not exist` | no default site bound | `$DC exec -T bench bench use frontend` |
@@ -291,12 +293,12 @@ replacing the bench image with one built on another machine.
 ## 9. Opting an app out
 
 ```bash
-SKIP_APPS="my_invois" bash ./setup/up-linux.sh
+SKIP_APPS="my_invois" bash ./infra/scripts/linux/up-linux.sh
 ```
 
 `my_invois` (Malaysia LHDN/MyInvois) is the only e-invoicing app in the default
 build. The EU app (`eu_einvoice`) was removed from the build; its source stays
-under `repos/eu_einvoice` for reference only (see §4).
+under `apps/eu-einvoice` for reference only (see §4).
 
 `my_invois` registers **no** `doc_events`. It ships Custom Fields and a Sales
 Invoice Client Script via `fixtures`, so it adds UI actions only — it cannot
@@ -305,7 +307,7 @@ an app.
 
 ## 10. Windows notes
 
-`setup/up.ps1` is the native Windows path and needs no Git Bash. Three things on
+`infra/scripts/windows/up.ps1` is the native Windows path and needs no Git Bash. Three things on
 this host are not obvious and cost real debugging time:
 
 **`docker compose up -d` can hang.** Docker Desktop attaches agent hooks to the
@@ -313,7 +315,7 @@ this host are not obvious and cost real debugging time:
 `Created`. The launcher therefore splits the two steps:
 
 ```powershell
-docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml create
+docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml create
 docker start comp_demo-db-1 comp_demo-redis-cache-1 comp_demo-redis-queue-1 comp_demo-bench-1
 ```
 
@@ -332,7 +334,7 @@ with its own project name, ports and image tag:
 # .env.p8test: ERPNEXT_PORT=18003, NODE_RED_PORT=11880, SCHEDULER_PORT=13001,
 #              METABASE_PORT=13005, WEBHOOK_SINK_PORT=18088,
 #              BENCH_IMAGE=comp_demo-bench:p8-test
-powershell -ExecutionPolicy Bypass -File .\setup\up.ps1 `
+powershell -ExecutionPolicy Bypass -File .\infra\scripts\windows\up.ps1 `
   -Project comp_demo_p8 -EnvFile .env.p8test -SkipScheduler
 ```
 

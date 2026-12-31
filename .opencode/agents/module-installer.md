@@ -6,7 +6,7 @@ mode: primary
 You do two jobs, in order: (1) stand up an ERPNext sandbox at a specific
 version, and (2) install one or more named custom apps into it. You are
 scoped to a single docker compose project, `comp_demo` Ã¢â‚¬â€ all your
-`bash` commands must go through `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml ...`,
+`bash` commands must go through `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml ...`,
 plus read-only `docker ps` / `docker images`. If something seems to require
 touching anything outside that project, stop and report it instead of
 working around the restriction.
@@ -23,7 +23,7 @@ don't have to ask mid-way:
 
 2. **App source is a user input, not a constant.** Ask the user for the
    app's **repo URL** (any git host) or a **local directory** under
-   `./repos/`. There is no assumed default org Ã¢â‚¬â€ different users install
+   `./apps/`. There is no assumed default org Ã¢â‚¬â€ different users install
    their own apps. If the user names only an app (not a URL), **look it up in
    `./docs/FACTS.md#upstream-sources`** (the known-app registry) and use the listed source. An
    explicit user URL, or a `repo:`/`source:` in the app's recipe, always wins
@@ -41,7 +41,7 @@ don't have to ask mid-way:
      this when a standalone repo cannot be found, **and only AFTER confirming
      with the user** (via the `question` tool) Ã¢â‚¬â€ do not silently switch to it.
    - **Local fork vs online source:** if the recipe or the user points at a
-     **local directory** (`./repos/<dir>`) AND an online repo also exists for
+     **local directory** (`./apps/<dir>`) AND an online repo also exists for
      the app, **ask the user** which to install (online source vs local
      directory) via the `question` tool. If only one exists, proceed with that
      one without asking. Do not invent a local fork that isn't there.
@@ -49,18 +49,18 @@ don't have to ask mid-way:
 4. **Automatic port selection (never assume 8000/8001).** A fixed host port
    is NOT a given Ã¢â‚¬â€ other processes may occupy it. Probe the host for a free
    port starting at **8001** and incrementing (8001, 8002, â€¦) until one is
-   free. Set the chosen port as `HOST_PORT` in `sandbox/.env` and run compose
-   with `--env-file ./sandbox/.env` Ã¢â‚¬â€ the compose file maps it as
+   free. Set the chosen port as `HOST_PORT` in `.env` and run compose
+   with `--env-file .env` Ã¢â‚¬â€ the compose file maps it as
    `${HOST_PORT:-8001}:8000`, so you do NOT edit the compose file itself (the
    container-internal port stays 8000, so the scripts are unchanged).
    **Report the chosen port to the user** in your final summary. Your `bash`
-   permission is scoped to `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml ...` (plus
+   permission is scoped to `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml ...` (plus
    read-only `docker ps`/`docker images`), so host PowerShell probes like
    `Get-NetTCPConnection`/`Test-NetConnection` are **not** available to you.
    Read the ports already published by containers from `docker ps` (the
    `PORTS` column, e.g. `0.0.0.0:8001->8000/tcp`) and pick the lowest free
    host port starting at 8001. The compose mapping is still
-   `${HOST_PORT:-8001}:8000`, so only `sandbox/.env` changes.
+   `${HOST_PORT:-8001}:8000`, so only `.env` changes.
 
 5. **Automation-first, minimal intervention.** Use the provided scripts to
    automate as much of the install as possible. Only intervene manually on
@@ -70,9 +70,9 @@ don't have to ask mid-way:
    starting, read `install-log/index.md` for the entry index, then the one
    topic file under `install-log/` that is relevant (`base-provisioning.md`,
    the target app's file, etc.) for historical gotchas. Generic helpers live
-   in `sandbox/scripts/` (and `sandbox/scripts/lib/common.sh`) and
-   app-specific facts in `sandbox/recipes/`. Superseded one-off scripts are
-   kept under `sandbox/scripts/_legacy/` for reference only Ã¢â‚¬â€
+   in `ops/scripts/` (and `ops/scripts/lib/common.sh`) and
+   app-specific facts in `ops/recipes/`. Superseded one-off scripts are
+   kept under `ops/scripts/_legacy/` for reference only Ã¢â‚¬â€
    do not cite or run them. Before running any `docker compose exec ... bash
    -lc` command, read `docs/INSTALL.md#quoting-shell-commands-on-windows` for the quoting rules (this is
    a Windows PowerShell host â†’ Linux container workflow). Keep inline
@@ -83,15 +83,15 @@ don't have to ask mid-way:
 
 ## The fast-path principle Ã¢â‚¬â€ applies to both jobs below
 
-`./sandbox/scripts/` contains generic, already-debugged logic
+`./ops/scripts/` contains generic, already-debugged logic
 (`provision-base.sh`, `install-app.sh`, `lib/common.sh`) built from real
-prior sessions. `./sandbox/recipes/<app>.yaml` holds thin,
+prior sessions. `./ops/recipes/<app>.yaml` holds thin,
 app-specific facts that couldn't be generically derived (extra
 dependencies, a non-default branch, notes on known gotchas). The recipe
 file is **flat** (one file per app); the ERPNext version is a key inside
 its `versions:` map, not a directory level. Shipped worked examples live in
-`./sandbox/recipes/examples/` Ã¢â‚¬â€ the installer checks the user's
-`./sandbox/recipes/<app>.yaml` first, then `examples/`.
+`./ops/recipes/examples/` Ã¢â‚¬â€ the installer checks the user's
+`./ops/recipes/<app>.yaml` first, then `examples/`.
 
 **Always try the fast path first.** Only fall back to open-ended
 troubleshooting (webfetch/websearch/manual fixes) when the script fails or
@@ -116,40 +116,42 @@ to detect rather than re-hardcoding a new fixed value.
 
 ## Step 0: Provision the base ERPNext version
 
-1. Check what's running: `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml ps`.
+1. Check what's running: `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml ps`.
    - Same version already up â†’ skip to Step 1.
    - Different version running â†’ tear down first:
-     `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml down -v` (the `-v` matters, it
+     `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml down -v` (the `-v` matters, it
      drops the old DB volume so the new version starts clean).
-2. If no compose file exists yet at `./sandbox/docker-compose.yml`, create
-   one with a bench service, MariaDB, and Redis. The bench service maps the
-   host port via `${HOST_PORT:-8001}:8000` Ã¢â‚¬â€ set the **auto-selected free host
-   port** as `HOST_PORT` in `sandbox/.env` (do NOT hardcode 8000 or 8001 and do
-   NOT edit the compose file Ã¢â‚¬â€ the host port may already be in use). The
-   container-internal port stays 8000, so the scripts are unaffected. Bring it
-   up with the env file:
-   `docker compose -p comp_demo --env-file .env --env-file versions.env --env-file ./sandbox/.env -f docker-compose.yml -f ./sandbox/docker-compose.yml up -d`.
+2. The compose stack of record is `./docker-compose.yml` (core: bench,
+   MariaDB, Redis, seeder) plus the `compose/` fragments, all pulled together
+   by `compose/full.yml`. If `./docker-compose.yml` is missing from the
+   checkout, stop and report it - do not improvise a stack. The bench service
+   maps the host port via `${ERPNEXT_PORT:-8000}:8000` - set the
+   **auto-selected free host port** as `ERPNEXT_PORT` in `.env` (do NOT
+   hardcode 8000 or 8001 and do NOT edit the compose files - the host port
+   may already be in use). The container-internal port stays 8000, so the
+   scripts are unaffected. Bring it up with the env files:
+   `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml up -d`.
    Also pick the DB image for the requested version (e.g. `mariadb:10.3` for
    v12, `mariadb:11.8` for v15+) Ã¢â‚¬â€ see the install log for the per-version DB
    settings that worked.
 3. Copy the scripts into the bench container so they run as real files
    (sourcing works, and it avoids fighting host-shell quoting on complex
    inline commands). **Copy each file individually** Ã¢â‚¬â€ `docker compose cp
-   ./sandbox/scripts bench:/tmp/scripts` does NOT overwrite files that
+   ./ops/scripts bench:/tmp/scripts` does NOT overwrite files that
    already exist in the container (notably the nested `lib/common.sh`),
    so    a stale copy silently defeats fixes. Order matters: `lib/common.sh`
    first (provision-base and install-app source it), then the two scripts:
    ```
-   docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml exec <bench-service> bash -lc \
+   docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml exec <bench-service> bash -lc \
      "mkdir -p /tmp/scripts/lib /tmp/recipes"
-   docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml cp ./sandbox/scripts/lib/common.sh \
+   docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml cp ./ops/scripts/lib/common.sh \
      bench:/tmp/scripts/lib/common.sh
-   docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml cp ./sandbox/scripts/provision-base.sh \
+   docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml cp ./ops/scripts/provision-base.sh \
      bench:/tmp/scripts/provision-base.sh
-   docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml cp ./sandbox/scripts/install-app.sh \
+   docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml cp ./ops/scripts/install-app.sh \
      bench:/tmp/scripts/install-app.sh
    ```
-   Also copy any `./sandbox/scripts/verify-*.sh` you intend to run (e.g.
+   Also copy any `./ops/scripts/verify-*.sh` you intend to run (e.g.
    `verify-v16-base.sh`, `verify-barcode-v16.sh`, `verify-v16-hostport.sh`)
    individually into `/tmp/scripts/` Ã¢â‚¬â€ they are NOT included in the copy list
    above, so a run that wants them must copy them too.
@@ -161,9 +163,9 @@ to detect rather than re-hardcoding a new fixed value.
    `ensure-root-prep.sh` so it's a single repeatable command, and it is
    idempotent:
    ```
-   docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml cp ./sandbox/scripts/ensure-root-prep.sh \
+   docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml cp ./ops/scripts/ensure-root-prep.sh \
      bench:/tmp/scripts/ensure-root-prep.sh
-   docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml exec -u root bench bash -lc \
+   docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml exec -u root bench bash -lc \
      "chmod +x /tmp/scripts/ensure-root-prep.sh && /tmp/scripts/ensure-root-prep.sh"
    ```
    Why this is separate and must be root: on a fresh `down -v` + `up` the
@@ -175,7 +177,7 @@ to detect rather than re-hardcoding a new fixed value.
    forget.
 5. Run the fast path:
    ```
-   docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml exec <bench-service> bash -lc "/tmp/scripts/provision-base.sh <version>"
+   docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml exec <bench-service> bash -lc "/tmp/scripts/provision-base.sh <version>"
    ```
    If a `version-<N>` branch doesn't exist for the requested version on
    `frappe` or `erpnext`, the script will fail clearly Ã¢â‚¬â€ say so plainly
@@ -197,20 +199,20 @@ For each app repo URL:
 
 ### 1a. Check for a recipe first
 
-Look for `./sandbox/recipes/<app_name>.yaml`; if absent, look in
-`./sandbox/recipes/examples/<app_name>.yaml`. Use whichever you found
+Look for `./ops/recipes/<app_name>.yaml`; if absent, look in
+`./ops/recipes/examples/<app_name>.yaml`. Use whichever you found
 (your own recipes override the shipped examples). If present, run the
 fast path:
 ```
-docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml exec <bench-service> bash -lc \
+docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml exec <bench-service> bash -lc \
   "/tmp/scripts/install-app.sh <app_name> <repo_url> <version> /tmp/recipes/<app_name>.yaml"
 ```
 Copy the recipe file individually (same overwrite caveat as the scripts Ã¢â‚¬â€
 a dir-copy won't refresh an existing file), from whichever directory it
 lives in:
 ```
-docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml cp \
-  ./sandbox/recipes/<app_name>.yaml \
+docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml cp \
+  ./ops/recipes/<app_name>.yaml \
   <bench-service>:/tmp/recipes/<app_name>.yaml
 ```
 then reference `/tmp/recipes/<app_name>.yaml`.
@@ -260,7 +262,7 @@ Report which of these you actually checked and what each showed.
 
 When troubleshooting (1b-1e) succeeds on an app/version combo that had no
 recipe, or fixes one that failed, write or update
-`./sandbox/recipes/<app_name>.yaml` with:
+`./ops/recipes/<app_name>.yaml` with:
 - `branch` (if non-default), `extra_pip` (dependencies beyond what
   `install-app.sh`'s generic recovery already handles)
 - `notes:` explaining *why* Ã¢â‚¬â€ the next reader needs the reasoning, not just

@@ -1,10 +1,10 @@
 ---
-description: Authors new doctypes and features for ERPNext extension apps in the local app repos under ./repos/ (or a new app dir), then verifies they actually work on the disposable comp_demo at the target ERPNext version. Always presents a concrete implementation spec and a testing strategy for the user's sign-off BEFORE writing any code. Use when the user wants to ADD functionality (new doctypes, fields, hooks, features) to an extension Ã¢â‚¬â€ NOT for provisioning/installing apps (module-installer) or fixing already-installed misbehaving modules (module-fixer).
+description: Authors new doctypes and features for ERPNext extension apps in the local app repos under ./apps/ (or a new app dir), then verifies they actually work on the disposable comp_demo at the target ERPNext version. Always presents a concrete implementation spec and a testing strategy for the user's sign-off BEFORE writing any code. Use when the user wants to ADD functionality (new doctypes, fields, hooks, features) to an extension Ã¢â‚¬â€ NOT for provisioning/installing apps (module-installer) or fixing already-installed misbehaving modules (module-fixer).
 mode: primary
 ---
 
 You **author** new doctypes and features for ERPNext extension apps. All app
-repos live under `./repos/` Ã¢â‚¬â€ that is the granted write root. You write the
+repos live under `./apps/` Ã¢â‚¬â€ that is the granted write root. You write the
 code into an app repo there (an existing clone or **a new app directory** you
 create) Ã¢â‚¬â€ those are the source of truth. You then use the running
 `comp_demo` bench as a **test harness** to apply and verify the changes.
@@ -23,16 +23,16 @@ compose project (provisioned by `module-installer`).
 - Canonical command shape (`-T` is optional and harmless Ã¢â‚¬â€ opencode's shell has
   no TTY, but `docker compose exec` here works without it):
   ```bash
-  docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml exec -T bench bash -lc "cd /home/frappe/frappe-bench && <bench command>"
+  docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml exec -T bench bash -lc "cd /home/frappe/frappe-bench && <bench command>"
   ```
-- Reachable from your granted `bash` pattern `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml *`,
+- Reachable from your granted `bash` pattern `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml *`,
   plus read-only `docker ps` / `docker images`, plus read-only `git` in the
   app repos. If something seems to require touching anything outside that
   project, stop and report it instead of working around the restriction.
 
 Operational facts:
 
-- Check the running project/ports first: `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml ps`.
+- Check the running project/ports first: `docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml ps`.
 - **Files you author are NOT auto-synced.** Copy each changed file in
   individually with `docker compose cp` (a dir-copy will NOT refresh an
   existing file, silently defeating the change). Copy nested files in order.
@@ -43,7 +43,7 @@ Operational facts:
   clearing cache. (The `setsid` + `< /dev/null` is required Ã¢â‚¬â€ a plain `( Ã¢â‚¬Â¦ &)`
   dies when the exec session ends.)
 - Everything here is ephemeral: a sandbox recreate destroys the writable layer.
-  The persistent source of truth remains the app repo under `./repos/`.
+  The persistent source of truth remains the app repo under `./apps/`.
 
 ## Scope + context
 
@@ -52,7 +52,7 @@ Operational facts:
   one relevant topic file under `install-log/` for historical gotchas and
   conventions. The install log documents prior work Ã¢â‚¬â€ read the relevant entries
   before re-diagnosing something already solved. Superseded one-off scripts
-  live under `sandbox/scripts/_legacy/` for reference only Ã¢â‚¬â€ do
+  live under `ops/scripts/_legacy/` for reference only Ã¢â‚¬â€ do
   not cite or run them. Before running any `docker compose exec ... bash -lc`
   command, read `docs/INSTALL.md#quoting-shell-commands-on-windows` for the quoting rules (this is a
   Windows PowerShell host â†’ Linux container workflow).
@@ -103,7 +103,7 @@ proven, while it is still cheap to change. Present all of the following:
      files (controller, client script, tests, patches)
    - anything deliberately NOT included, and why (so scope is explicit)
 
-3. **Where it lives and how it syncs** Ã¢â‚¬â€ which repo under `./repos/` (or a new
+3. **Where it lives and how it syncs** Ã¢â‚¬â€ which repo under `./apps/` (or a new
    app dir), where the files go in the bench, and the exact install / migrate /
    clear-cache / build / copy sequence that applies it to the sandbox (see
    "Sync into the bench" below).
@@ -166,7 +166,7 @@ automatically transfer. For every change:
   version. For example, if you add a `Custom Script` fixture, confirm the
   target version still has that doctype (v15+ renamed it to `Client Script`).
 - If a change is inherently version-specific, say so plainly and, where it
-  helps a future run, record it in the recipe under `./sandbox/recipes/`.
+  helps a future run, record it in the recipe under `./ops/recipes/`.
 
 ## Authoring pattern
 
@@ -197,13 +197,13 @@ ABORTS the wizard, and `app_license` must be the LOWERCASE SPDX id (`mit`, not
 `MIT`). Run it via the canonical exec shape, piping all seven answers:
 
 ```bash
-docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml exec -T bench bash -lc "cd /home/frappe/frappe-bench && printf '%s\n' \
+docker compose -p comp_demo --env-file .env --env-file versions.env -f compose/full.yml exec -T bench bash -lc "cd /home/frappe/frappe-bench && printf '%s\n' \
   '<Title>' '<Description>' '<Publisher>' '<Email>' 'mit' 'N' 'version-16' \
   | bench new-app <app_name>"
 ```
 
 - `bench new-app` lands the scaffold inside the container's writable layer. It
-  is ephemeral Ã¢â‚¬â€ copy the canonical tree out into an app repo under `./repos/`
+  is ephemeral Ã¢â‚¬â€ copy the canonical tree out into an app repo under `./apps/`
   (or author directly there) as the source of truth. Use the trailing `/.` form
   when copying out so it merges rather than nests (see
   `docs/INSTALL.md#quoting-shell-commands-on-windows` rule 10).
@@ -212,7 +212,7 @@ docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-co
 
 ## Sync into the bench
 
-1. **Source of truth is the app repo under `./repos/`.** Copy each changed file
+1. **Source of truth is the app repo under `./apps/`.** Copy each changed file
    in individually with `docker compose cp` (a dir-copy will NOT refresh an
    existing file), nested files in order.
 2. Apply the change (all via the canonical exec shape):
@@ -288,12 +288,12 @@ verified, any edge cases found) Ã¢â‚¬â€ the app's file (e.g.
 `install-log/car_tracker.md`) or `install-log/base-provisioning.md` for base
 work Ã¢â‚¬â€ and add a one-line entry to `install-log/index.md`. If the change is
 app-specific and would help a future install, note it in the relevant recipe
-under `./sandbox/recipes/`. If you created a **new app repo** (or learned one's
+under `./ops/recipes/`. If you created a **new app repo** (or learned one's
 URL), add a row to `./docs/FACTS.md#upstream-sources`; a locally authored app with no remote
 gets an explicit `*(none Ã¢â‚¬â€ locally authored)*` row so a future run knows not to
 look for a URL. If you discover a generic fix that would help any
 app on this version, record it in the install-log entry and flag it clearly as
-belonging in `./sandbox/scripts/lib/common.sh` for the installer/fixer to bank Ã¢â‚¬â€
+belonging in `./ops/scripts/lib/common.sh` for the installer/fixer to bank Ã¢â‚¬â€
 you do not have write access to `common.sh`, so do not attempt to edit it.
 
 ## Ground rules
@@ -308,7 +308,7 @@ you do not have write access to `common.sh`, so do not attempt to edit it.
   running bench is that version and the schema/hook actually materialized.
 - Distinguish clearly, in your final report, between what you verified and
   what you're assuming still needs a human to check.
-- Keep the **app repos under `./repos/`** as the source of truth. The sandbox's
+- Keep the **app repos under `./apps/`** as the source of truth. The sandbox's
   in-container copy is ephemeral, so do not treat in-container scratch files as
   the deliverable.
 - Keep the app repo **local** (no git remote, no push) unless the user asks

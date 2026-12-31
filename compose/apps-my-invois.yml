@@ -1,0 +1,11 @@
+# compose/apps-my-invois.yml - opt-in fragment: bake my_invois (LHDN MyInvois
+# e-invoicing) into the image.
+#
+# Included by full.yml; deep-merges into the core bench service's build args.
+# See compose/apps-barcode.yml for the full selection semantics.
+
+services:
+  bench:
+    build:
+      args:
+        BENCH_APPS_MY_INVOIS: ${BENCH_APPS_MY_INVOIS:-}

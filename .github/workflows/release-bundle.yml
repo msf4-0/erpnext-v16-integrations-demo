@@ -42,7 +42,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: bake/bench.Dockerfile
+          file: infra/docker/bench.Dockerfile
           platforms: linux/amd64
           load: true
           tags: comp_demo-bench:v16

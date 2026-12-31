@@ -1,20 +1,30 @@
-# comp_demo - COMPLETE self-contained ERPNext demo stack.
+# comp_demo - CORE ERPNext stack (standalone base).
 #
-# One project, one command: ERPNext + barcode/QR (barcode_shrdc) +
-# Shopify <-> ERPNext bridge (Node-RED + ngrok) + the drag-and-drop production
-# planner (scheduler). Nothing is shared with the old `erpnext-sandbox`,
-# `frappe_docker-1` or `erpnext-fix` projects: own name, own volumes, own
-# ports.
+# This file is the base the whole demo runs on: MariaDB, two Redis instances,
+# the ERPNext bench and the one-shot seeder. Every integration is an opt-in
+# Compose fragment under compose/ (see compose/README.md):
 #
-#   bench      : ERPNext bench, baked from bake/bench.Dockerfile
-#   db         : MariaDB (tag pinned in versions.env; durable `db_data` volume)
-#   redis-*    : cache + queue
-#   node-red   : Shopify <-> ERPNext bridge, runs ./flows.json
-#   scheduler  : production planner (Express API + React SPA, port 3001)
+#   bench          : ERPNext bench, baked from infra/docker/bench.Dockerfile
+#   db             : MariaDB (tag pinned in versions.env; durable `db_data` volume)
+#   redis-*        : cache + queue
+#   seed           : one-shot demo-site restore
+#   compose/planner.yml        : production planner (port 3001)
+#   compose/shopify-bridge.yml : Shopify <-> ERPNext bridge, runs ./flows.json
+#   compose/metabase.yml       : BI dashboard (port 3005)
+#   compose/webhook-sink.yml   : tunnel-free webhook receiver (port 8088)
 #
-# ngrok is NOT a container here: the host ngrok binary is already authenticated
-# and pulling ngrok/ngrok:latest stalls on this machine, so up.ps1 starts the
-# host binary instead and reads the public URL back from its local API.
+# Full stack (default - what the launchers target):
+#   docker compose -f compose/full.yml ...
+# Core only (ERPNext without the integrations):
+#   docker compose -f docker-compose.yml ...
+#
+# Nothing is shared with the old `erpnext-sandbox`, `frappe_docker-1` or
+# `erpnext-fix` projects: own name, own volumes, own ports.
+#
+# ngrok is NOT a container in any fragment: the host ngrok binary is already
+# authenticated and pulling ngrok/ngrok:latest stalls on this machine, so
+# up.ps1 starts the host binary instead and reads the public URL back from its
+# local API.
 #
 # Start with:  powershell -File .\up.ps1   (from this repository root)
 
@@ -23,19 +33,25 @@ name: comp_demo
 services:
   bench:
     # Baked image: frappe + erpnext + barcode_shrdc + shopify
-    # + render deps are baked INTO the image at build time (bake/bench.Dockerfile),
+    # + render deps are baked INTO the image at build time (infra/docker/bench.Dockerfile),
     # so a fresh clone can reproduce the exact image without re-provisioning.
     # `start.ps1` pulls ghcr.io/msf4-0/comp-demo-bench:v16 on a first run and
     # tags it as comp_demo-bench:v16, so this service starts without a build.
     # The build: block below is the offline fallback (25-40 min). The image is
     # private until a maintainer flips the package to Public - see
-    # docs/DISTRIBUTION.md.
+    # docs/guides/DISTRIBUTION.md.
     image: ${BENCH_IMAGE:-comp_demo-bench:v16}
     build:
       context: .
-      dockerfile: bake/bench.Dockerfile
+      dockerfile: infra/docker/bench.Dockerfile
       args:
         ERPNEXT_BASE: ${ERPNEXT_BASE:?Load versions.env before starting Compose}
+        # Master app-selection switch (see infra/docker/select-apps.sh):
+        #   BENCH_APPS=none                     -> core-only image
+        #   BENCH_APPS="barcode_shrdc my_invois"-> exactly those apps
+        #   unset                               -> ALL vendored apps
+        # Per-app keys arrive via the compose/apps-*.yml fragments (full.yml).
+        BENCH_APPS: ${BENCH_APPS:-}
     # Auto-start the web server + scheduler + worker as the container's main
     # process, so the site comes back on its own after a laptop reboot or
     # Docker Desktop restart (no manual `bench serve` needed).
@@ -167,9 +183,9 @@ services:
       # P7: no application source is bind-mounted any more. All six custom apps
       # (barcode_shrdc, shopify, item_tracking,
       # metabase_integration, my_invois) are baked into the image by
-      # bake/bench.Dockerfile, so a clean clone runs on the image alone.
+      # infra/docker/bench.Dockerfile, so a clean clone runs on the image alone.
       # To live-edit an app without rebuilding, re-add an override mount here,
-      # e.g.  - ./repos/item_tracking:/home/frappe/frappe-bench/apps/item_tracking
+      # e.g.  - ./apps/item-tracking:/home/frappe/frappe-bench/apps/item_tracking
       # (the container start-up block re-registers whatever is in apps/).
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -233,11 +249,11 @@ services:
         condition: service_healthy
     volumes:
       - bench_sites:/home/frappe/frappe-bench/sites
-      - ./seed:/seed:ro
+      - ./data/seeds:/seed:ro
       # The go-kart demo seeder is a repo script, not image content. Mounting it
       # read-only lets seed-site.sh re-add the kart after a restore without
       # baking another copy into the image.
-      - ./sandbox/scripts:/sandbox-scripts:ro
+      - ./ops/scripts:/ops-scripts:ro
       # The MES demo data (Voltra P1 items, BOMs, workstations, the demo plan's
       # work orders and job cards, and the go-kart cell) lives with the MES
       # sources; seed-mes-demo.sh reads it from here.
@@ -262,7 +278,7 @@ services:
     # DURABLE DATADIR (bake track 2b): the site DB now lives on the `db_data`
     # named volume instead of tmpfs, so a container stop / Docker restart no
     # longer discards it. The one-time cost is the initial populate/restore on
-    # this host's slow container-storage write path (see bake/README.md). The
+    # this host's slow container-storage write path (see infra/docker/README.md). The
     # flush knobs below trade single-transaction crash-safety for write speed;
     # they do not affect durability across restarts.
     command:
@@ -310,119 +326,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  node-red:
-    image: ${NODE_RED:?Load versions.env before starting Compose}
-    ports:
-      - "${NODE_RED_PORT:-1880}:1880"
-    volumes:
-      - node_red_data:/data
-      - ${FLOWS_PATH:-./sandbox/node-red/flows.json}:/data/flows.json
-    environment:
-      - TZ=${TZ:-UTC}
-      - ERPNEXT_INTERNAL_URL=${ERPNEXT_INTERNAL_URL:-http://bench:8000}
-      # Blank until SHOPIFY_STORE is configured: the author's store used to be the
-      # fallback here, which quietly pointed every clone at somebody else's shop.
-      - SHOPIFY_STORE=${SHOPIFY_STORE:-}
-      - SHOPIFY_API_VERSION=${SHOPIFY_API_VERSION:-2026-04}
-    depends_on:
-      bench:
-        condition: service_started
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:1880/ || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
-    restart: unless-stopped
-
-  scheduler:
-    image: comp_demo-scheduler:latest
-    build:
-      # vendored inside comp_demo so the project builds without ERPNEXT-FIX
-      context: ./scheduler
-      dockerfile: Dockerfile
-      args:
-        REACT_APP_API_URL: /api
-        REACT_APP_ERPNEXT_URL: http://localhost:${ERPNEXT_PORT:-8000}
-    ports:
-      - "${SCHEDULER_PORT:-3001}:3000"
-    environment:
-      - ERPNEXT_URL=http://bench:8000
-      - ERPNEXT_API_KEY=${SCHEDULER_ERPNEXT_API_KEY:-}
-      - ERPNEXT_API_SECRET=${SCHEDULER_ERPNEXT_API_SECRET:-}
-      - PORT=3000
-      - NODE_ENV=production
-    depends_on:
-      bench:
-        condition: service_started
-    restart: unless-stopped
-
-  metabase:
-    # BI / analytics dashboard. Metabase's own application metadata lives in the
-    # `metabase` schema of the `db` MariaDB (durable via the db_data volume). The
-    # ERPNext site DB is registered as a *data source* from the Metabase UI
-    # (http://localhost:3000) once, using METABASE_DB_USER / METABASE_DB_PASS.
-    # Version is pinned in the root versions.env file.
-    image: ${METABASE:?Load versions.env before starting Compose}
-    # Run as the image's own unprivileged user (uid 2000).
-    # As root, Metabase's entrypoint first runs `chmod o+r /app/metabase.jar`,
-    # which forces an overlayfs copy-up of the ~400 MB jar. On Docker Desktop
-    # that took 10+ minutes at ~75% CPU with zero log output and no HTTP - the
-    # dashboard looked permanently "starting" while its seeded metadata was in
-    # fact restored and correct (diagnosed in the P12 seed test). The non-root
-    # branch of run_metabase.sh execs java immediately.
-    user: "2000:2000"
-    ports:
-      - "${METABASE_PORT:-3005}:3000"
-    environment:
-      - MB_DB_TYPE=mysql
-      - MB_DB_HOST=db
-      - MB_DB_PORT=3306
-      - MB_DB_DBNAME=metabase
-      - MB_DB_USER=${METABASE_DB_USER:-metabase_user}
-      - MB_DB_PASS=${METABASE_DB_PASS:-metabase_demo_2026}
-      # Keep the JVM heap within the container memory cap below.
-      - JAVA_OPTS=-Xms512m -Xmx2g
-    # Cap Metabase so it can't monopolise this host (it tracks 1000+ ERPNext tables).
-    mem_limit: 3g
-    cpus: 2.0
-    depends_on:
-      db:
-        condition: service_healthy
-      # Metabase reads its own metadata schema at boot; the seeder fills it.
-      seed:
-        condition: service_completed_successfully
-    healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/3000'"]
-      interval: 20s
-      timeout: 5s
-      retries: 15
-      start_period: 120s
-    restart: unless-stopped
-
-  webhook-sink:
-    # Tunnel-free webhook receiver: ERPNext can post Delivery Note / Stock Entry
-    # / Stock Reconciliation webhooks here instead of through ngrok. See
-    # tools/webhook-sink/README.md.
-    image: python:3.12-alpine
-    command: ["python", "/app/server.py"]
-    ports:
-      - "${WEBHOOK_SINK_PORT:-8088}:8088"
-    volumes:
-      - ./tools/webhook-sink:/app:ro
-      - webhook_sink_data:/data
-    environment:
-      SINK_PORT: 8088
-      SINK_DATA: /data/received.jsonl
-      FORWARD_URL: ${FORWARD_URL:-}
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8088/healthz || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    restart: unless-stopped
-
 networks:
   appsmith-erpnext-network:
     external: true
@@ -431,5 +334,3 @@ networks:
 volumes:
   bench_sites:
   db_data:
-  node_red_data:
-  webhook_sink_data:

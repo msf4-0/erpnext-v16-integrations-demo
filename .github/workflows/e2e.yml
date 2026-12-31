@@ -132,7 +132,7 @@ jobs:
           SITE_NAME: frontend
           ERPNEXT_PORT: 8000
         run: |
-          bash sandbox/scripts/verify-deployment.sh | tee /tmp/verify.log
+          bash ops/scripts/verify-deployment.sh | tee /tmp/verify.log
           grep -q 'ALL CHECKS PASSED' /tmp/verify.log
 
       - name: Dump logs on failure

@@ -36,5 +36,5 @@ sandbox rebuild runbook (that's `erpnext-test-sandbox`).
 
 ## Rules
 - Prefer standard ERPNext configuration if the feature already exists.
-- Output the table per `templates/impact-matrix.md`.
+- Output the table per `.opencode/.opencode/templates/impact-matrix.md`.
 - Confirm the matrix with the user (Phase 9) **before** writing any code.

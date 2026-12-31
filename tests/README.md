@@ -21,8 +21,8 @@ Checks:
 | 5-6 | `/api/method/ping` 200; desk, both barcode scripts and the item-tracking script return 200 |
 | 7 | barcode_shrdc, shopify, item_tracking installed; planner health |
 
-Run it before tagging a release, and after any change to `docker-compose.yml`,
-`seed/`, or the `bench` startup block. It takes ~9 minutes because it exercises
+Run it before tagging a release, and after any change to the compose files (`docker-compose.yml`, `compose/`),
+`data/seeds/`, or the `bench` startup block. It takes ~9 minutes because it exercises
 the real first-run path; the CI jobs cover the static side in ~4.
 
 ## verify-demo-user.ps1
@@ -39,23 +39,23 @@ powershell -ExecutionPolicy Bypass -File .\tests\verify-demo-user.ps1
 This exists because the role could read every record but not save any: ERPNext
 needs read/select on `Account` and `Cost Center` just to write a Delivery Note.
 `verify-clean-clone.ps1` only asserted HTTP 200s, so the regression shipped. Run
-this after any change to `sandbox/scripts/create-demo-user.py` or to a doctype's
+this after any change to `ops/scripts/create-demo-user.py` or to a doctype's
 permissions.
 
-Requires: a running stack (any of `setup/start` / `setup/up` / `setup/setup`) and the
+Requires: a running stack (any of `infra/scripts/windows/start.ps1` / `up.ps1` / `setup.ps1`) and the
 `ERPNEXT_API_TOKEN` line in `.env` for cleanup.
 
 ## Unit tests for the build scripts
 
-`sandbox/scripts/tests/` holds plain `unittest` cases for the scripts the build
-path runs (currently `validate-env.py` — the `.env` guard used by `setup/up.ps1`
-and `setup/up-linux.sh`). They need no Docker and no running site:
+`ops/scripts/tests/` holds plain `unittest` cases for the scripts the build
+path runs (currently `validate-env.py` — the `.env` guard used by `infra/scripts/windows/up.ps1`
+and `infra/scripts/linux/up-linux.sh`). They need no Docker and no running site:
 
 ```bash
-python3 -m unittest discover -s sandbox/scripts/tests -v
+python3 -m unittest discover -s ops/scripts/tests -v
 ```
 
-Run them after editing anything in `sandbox/scripts/tests/` or the script under
+Run them after editing anything in `ops/scripts/tests/` or the script under
 test.
 
 ## Requirements for the clone gate

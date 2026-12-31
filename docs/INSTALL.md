@@ -5,8 +5,8 @@
 > **HISTORICAL GUIDE — not the onboarding path for this repository.**
 > This document describes the old `erpnext-build.zip` bundle (different folder
 > name, different `.env`). For a `git clone` of this repo, follow
-> [`README.md`](../README.md) section 3 and run `.\setup\up` from the repo root.
-> The `setup/up` it references belonged to the retired `erpnext-fix`
+> [`README.md`](../README.md) section 3 and run `.\up.ps1` from the repo root.
+> The `up.ps1` it references belonged to the retired `erpnext-fix`
 > project and no longer exists.
 
 > Authoritative stack architecture, ports, versions, and database durability:
@@ -18,11 +18,11 @@ either run it whole or graft the pieces into your own site.
 
 | What it adds | Where it lives in the zip |
 |---|---|
-| Drag-and-drop production planner (Work Orders **and** Job Cards) | `scheduler/` |
-| Shopify bridge (ERPNext → Shopify push, 24 h tokens self-minted) | `repos/shopify-shrdc-v16-fixed/` |
-| Barcode / QR printing + scanning + item tracking | `repos/barcode-shrdc-v16-fixed/` |
-| EU e-invoicing (EN 16931 CII XML, XRECHNUNG auto-attach) | `repos//` |
-| Node-RED flow + builder, ngrok wiring, seeders, probes | `sandbox/` |
+| Drag-and-drop production planner (Work Orders **and** Job Cards) | `apps/planner/` |
+| Shopify bridge (ERPNext → Shopify push, 24 h tokens self-minted) | `apps/shopify/` |
+| Barcode / QR printing + scanning + item tracking | `apps/barcode/` |
+| EU e-invoicing (EN 16931 CII XML, XRECHNUNG auto-attach) | `apps/eu-einvoice/` |
+| Node-RED flow + builder, ngrok wiring, seeders, probes | `integrations/node-red/` + `ops/` |
 
 **Check the version first.** Everything here is built for **ERPNext v16** (`bench version` →
 `erpnext 16.x`). On v14/v15 the apps will not install.
@@ -43,16 +43,16 @@ otherwise the Node-RED container mounts nothing:
     FLOWS_PATH=
     NODE_RED_SOURCE_FLOW=
     # Both may stay blank: they resolve to the vendored
-    # sandbox/node-red/*.json inside this repo. Never hard-code a machine path.
+    # integrations/node-red/*.json inside this repo. Never hard-code a machine path.
 
 cp .env.example .env
 #    The defaults boot as-is. Optional extras: SHOPIFY_STORE, SHOPIFY_CLIENT_ID,
 #    SHOPIFY_CLIENT_SECRET, NGROK_AUTHTOKEN. Leave them blank to skip those
 #    integrations - a blank value is reported as SKIPPED, not as a failure.
 
-powershell -ExecutionPolicy Bypass -File .\setup\up.ps1    # Windows: full integration setup
-bash ./setup/up-linux.sh                                   # Linux: image + seed + 7 apps + full stack
-bash ./setup/install-apps-linux.sh                         # Linux: re-ensure the apps only
+powershell -ExecutionPolicy Bypass -File .\infra\scripts\windows\up.ps1    # Windows: full integration setup
+bash ./infra/scripts/linux/up-linux.sh                                   # Linux: image + seed + 7 apps + full stack
+bash ./infra/scripts/linux/install-apps-linux.sh                         # Linux: re-ensure the apps only
 ```
 
 The Linux commands install the custom apps but do not configure the planner,
@@ -61,7 +61,7 @@ integration workflow is currently orchestrated by the PowerShell scripts.
 
 After the full Windows setup: ERPNext <http://localhost:8000> (Administrator/admin) ·
 planner <http://localhost:3001> · Node-RED <http://localhost:1880>. Verify with
-`setup/verify-all` (41 checks).
+`infra/scripts/windows/verify-all.ps1` (41 checks).
 
 > The site DB is stored in the `db_data` named volume and survives container and Docker restarts.
 > From the repo root, `docker compose --env-file .env --env-file versions.env down -v` removes that volume.
@@ -77,9 +77,9 @@ Below, `<site>` is your site name (`bench --site <site> ...`) and `<bench>` is y
 #### B1. Copy the three apps into your bench host
 
 ```bash
-cp -r erpnext-build/repos/barcode-shrdc-v16-fixed   /tmp/barcode_shrdc
-cp -r erpnext-build/repos/shopify-shrdc-v16-fixed   /tmp/shopify
-cp -r erpnext-build/repos/               /tmp/
+cp -r erpnext-build/apps/barcode   /tmp/barcode_shrdc
+cp -r erpnext-build/apps/shopify   /tmp/shopify
+cp -r erpnext-build/apps/               /tmp/
 ```
 
 #### B2. Install them
@@ -104,9 +104,9 @@ the `os.chdir(...)` line at the top of each script first. Run them with the benc
 
 ```bash
 cd <bench>
-cp erpnext-build/sandbox/scripts/fix_shopify_show_in_website.py .
-cp erpnext-build/sandbox/scripts/seed-demo-masters.py .
-cp erpnext-build/sandbox/scripts/seed-vwo-doctype.py .
+cp erpnext-build/ops/scripts/fix_shopify_show_in_website.py .
+cp erpnext-build/ops/scripts/seed-demo-masters.py .
+cp erpnext-build/ops/scripts/seed-vwo-doctype.py .
 
 # 1. the shopify app reads Item.show_in_website, which v16 does not have:
 #    without this every Item save dies with AttributeError.
@@ -128,7 +128,7 @@ bench --site <site> clear-cache
 #### B4. A user for the planner (least privilege)
 
 ```bash
-SITE_NAME=<site> ./env/bin/python erpnext-build/sandbox/scripts/fix-scheduler-token.py
+SITE_NAME=<site> ./env/bin/python erpnext-build/ops/scripts/fix-scheduler-token.py
 # prints PLANNER_API_KEY=... PLANNER_API_SECRET=...
 ```
 
@@ -138,7 +138,7 @@ the planner needs all three (Sales for the forecast tab, Stock for stock lookups
 #### B5. Run the planner
 
 The planner is a separate Express + React service (not a Frappe app). The image is built from
-`scheduler/`, which already ships `frontend/build` and `runtime-deps/node_modules`:
+`apps/planner/`, which already ships `frontend/build` and `runtime-deps/node_modules`:
 
 ```bash
 cd erpnext-build/scheduler
@@ -160,8 +160,8 @@ Job Card cards. Drag one, the toast confirms, refresh — it stayed.
 
 ```bash
 cd erpnext-build
-cp sandbox/node-red/source-flow.json .
-python sandbox/node-red/build-flows.py \
+cp integrations/node-red/source-flow.json .
+python integrations/node-red/build-flows.py \
   --src source-flow.json --out flows.json \
   --erpnext-url http://<host-ip>:8000 \
   --erpnext-token <key>:<secret>            # an ERPNext API key/secret for the bridge
@@ -202,7 +202,7 @@ Point your three ERPNext **Webhook** records at the tunnel (ERPNext → *Webhook
 | Stock Reconciliation · on_submit | `https://<your-tunnel>.ngrok-free.app/stock-recon` |
 
 Set **enabled = 1** and add header `ngrok-skip-browser-warning: 1` in the webhook's headers.
-`erpnext-build/sandbox/scripts/fix-wire-webhooks.sh <public-url>` does the same three records
+`erpnext-build/ops/scripts/fix-wire-webhooks.sh <public-url>` does the same three records
 if your bench layout matches ours.
 
 Test through the tunnel, not locally:
@@ -272,7 +272,7 @@ Sales Invoice with einvoice_profile=XRECHNUNG      # .xml attached
    into its nodes, so re-run `build-flows.py` + restart node-red when it starts answering 401.
 5. **`docker restart <bench>` kills `bench serve`.** Restart it inside the container:
    `cd /home/frappe/frappe-bench && setsid nohup bench serve --port 8000 >/tmp/bench-serve.log 2>&1 &`
-6. **Don't run `setup/up` against your own site.** It creates its own compose project (`comp_demo`)
+6. **Don't run `up.ps1` against your own site.** It creates its own compose project (`comp_demo`)
    and uses the durability configured for that existing bench; Path B is the integration path.
 7. **Planner API user needs 3 role families** (Manufacturing, Sales, Stock) or the forecast/batch
    tabs answer 403 — `fix-scheduler-token.py` grants them.
@@ -284,8 +284,8 @@ Sales Invoice with einvoice_profile=XRECHNUNG      # .xml attached
 - **Your Shopify keys** — client id/secret and store, as above.
 - **Malaysian LHDN MyInvois** — the e-invoicing app here is EU EN 16931. The original MY source
   404s; if you need MyInvois that is a different app.
-- **`scheduler/frontend/node_modules` (generated by `npm ci`; not tracked)** (~300 MB) — only needed if you want to *change* the planner
-  UI: `cd scheduler/frontend && npm ci && npm run build`. The compiled bundle is included.
+- **`apps/planner/frontend/node_modules` (generated by `npm ci`; not tracked)** (~300 MB) — only needed if you want to *change* the planner
+  UI: `cd apps/planner/frontend && npm ci && npm run build`. The compiled bundle is included.
 
 Questions on any step, ping me — the working reference stack is the same zip, so I can tell you
 exactly which file does what.
@@ -363,14 +363,14 @@ runbooks, prefer paths relative to the repository root.
     `lib/common.sh` silently stayed stale). Copy each file individually, and
     `docker compose exec ... mkdir -p` the target dir first.
     - **Corollary — `cp <dir> <existing-dir>` NESTS, it does not merge.**
-      `docker compose cp bench:/tmp/final-app/robotics_lab ./repos/robotics_lab`
-      created `./repos/robotics_lab/robotics_lab/...` *inside* the existing
+      `docker compose cp bench:/tmp/final-app/robotics_lab ./apps/robotics_lab`
+      created `./apps/robotics_lab/robotics_lab/...` *inside* the existing
       directory, leaving a duplicated app tree (two `hooks.py`, two
       `device.json`). `detect_pth_target` picks `find ... -name hooks.py |
       head -n1`, so with duplicates the resolved `.pth` target depends on
       filesystem ordering — a latent break.
       **Always copy with the trailing `/.` to merge into the destination:**
-      `docker compose cp bench:/tmp/final-app/robotics_lab/. ./repos/robotics_lab`
+      `docker compose cp bench:/tmp/final-app/robotics_lab/. ./apps/robotics_lab`
       and keep exactly ONE `hooks.py` in the tree. For a guaranteed-clean
       layout, tar it in the container and extract once on the host.
 

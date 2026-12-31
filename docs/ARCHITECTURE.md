@@ -11,7 +11,7 @@ The project is the repository root, with Docker Compose project name `comp_demo`
 and ERPNext site `frontend` by default. Run commands from the repository root;
 paths in this document are repository-relative. `docker-compose.yml` is the
 authoritative definition of the container stack. The PowerShell entry points
-`setup/up` and `setup/setup` handle the full integration workflow. Linux also has
+`up.ps1` and `setup.ps1` handle the full integration workflow. Linux also has
 the native Bash `up-linux.sh` for the core ERPNext site and
 `install-apps-linux.sh` for the bundled custom apps; they need Docker Compose,
 Python 3, and curl, but not PowerShell. They do not configure the planner,
@@ -24,7 +24,7 @@ process, not a Compose service.
 
 | Component | Image / build source | Published port | Dependencies and persistent data |
 | --- | --- | --- | --- |
-| `bench` (Frappe / ERPNext) | Local `comp_demo-bench:v16`, built from `bake/bench.Dockerfile` | host `${ERPNEXT_PORT:-8000}` → container `8000` | Depends on `db`, `redis-cache`, `redis-queue`; `bench_sites` volume and app source bind mounts |
+| `bench` (Frappe / ERPNext) | Local `comp_demo-bench:v16`, built from `infra/docker/bench.Dockerfile` | host `${ERPNEXT_PORT:-8000}` → container `8000` | Depends on `db`, `redis-cache`, `redis-queue`; `bench_sites` volume and app source bind mounts |
 | `db` (MariaDB) | `MARIADB` from `versions.env` | None; internal port `3306` | `db_data` named volume mounted at `/var/lib/mysql` |
 | `redis-cache` | `REDIS` from `versions.env` | None; internal port `6379` | No named data volume |
 | `redis-queue` | `REDIS` from `versions.env` | None; internal port `6379` | No named data volume |
@@ -50,7 +50,7 @@ not persisted by named volumes in the current Compose definition.
 **History:** an earlier setup used tmpfs because MariaDB table creation was
 measured to be extremely slow on that host's container-storage path. The current
 Compose configuration changed to `db_data` (the named-volume approach described
-in `bake/README.md`, Track 2b). Initial population can still be slow on affected
+in `infra/docker/README.md`, Track 2b). Initial population can still be slow on affected
 hosts, but restarting no longer discards the database.
 
 ## Version references and app sources
@@ -73,15 +73,15 @@ running bench with `bench version`. Load both env files for direct Compose use:
 `docker compose --env-file .env --env-file versions.env ...`.
 
 The bench image includes the `barcode_shrdc`, `shopify`, and ``
-sources copied from `repos/` by `bake/bench.Dockerfile`. The Compose file also
-bind-mounts `repos/item_tracking`, `repos/metabase_integration`, and
-`repos/barcode-shrdc-v16-fixed` into the bench container. App source may change
-independently of the base image tag; the repository's `repos/` trees are the
+sources copied from `apps/` by `infra/docker/bench.Dockerfile`. The Compose file also
+bind-mounts `apps/item-tracking`, `apps/metabase-integration`, and
+`apps/barcode` into the bench container. App source may change
+independently of the base image tag; the repository's `apps/` trees are the
 source used by this build.
 
 The default site name, host ports, and other runtime settings are configurable
 through `.env`; `.env.example` documents the supported defaults. The supported
-`setup/up` and `setup/setup` entry points load both `.env` and `versions.env`. Direct
+`up.ps1` and `setup.ps1` entry points load both `.env` and `versions.env`. Direct
 Compose commands must pass `--env-file .env --env-file versions.env`.
 # Architecture and state map
 
@@ -95,8 +95,8 @@ Compose project: `comp_demo` · site: `frontend` · host ports: 8000 (ERPNext),
 
 | Service | Image | Role | Depends on |
 |---|---|---|---|
-| `seed` | same image as `bench` | one-shot: restores `seed/frontend-database.sql.gz` into an empty volume, then exits 0. No-op (~2 s) when a site already exists | db (healthy); `bench` waits for it to complete |
-| `bench` | `comp_demo-bench:v16` (built from `bake/bench.Dockerfile`) | ERPNext v16 + frappe + barcode_shrdc + shopify +  + render deps | db, redis-cache, redis-queue (healthy) |
+| `seed` | same image as `bench` | one-shot: restores `data/seeds/frontend-database.sql.gz` into an empty volume, then exits 0. No-op (~2 s) when a site already exists | db (healthy); `bench` waits for it to complete |
+| `bench` | `comp_demo-bench:v16` (built from `infra/docker/bench.Dockerfile`) | ERPNext v16 + frappe + barcode_shrdc + shopify +  + render deps | db, redis-cache, redis-queue (healthy) |
 | `db` | `mariadb:11.8` | site DB **and** Metabase metadata | – |
 | `redis-cache` | `redis:6.2-alpine` | frappe cache | – |
 | `redis-queue` | `redis:6.2-alpine` | background jobs | – |
@@ -105,7 +105,7 @@ Compose project: `comp_demo` · site: `frontend` · host ports: 8000 (ERPNext),
 | `metabase` | `metabase/metabase:v0.58.38.2` | BI dashboard | db (healthy) |
 
 There is **no** `ngrok` service. The tunnel is the host's ngrok binary, started
-by `setup/up` / `setup/setup`, and it is the one moving part that is not a container.
+by `up.ps1` / `setup.ps1`, and it is the one moving part that is not a container.
 
 ## Where state lives
 
@@ -115,7 +115,7 @@ by `setup/up` / `setup/setup`, and it is the one moving part that is not a conta
 | Metabase app metadata (admin user, data source, dashboards) | `metabase` schema inside `db_data` | named volume |
 | Site files, `site_config.json`, `apps.txt`, private/public files | `bench_sites` | named volume |
 | Node-RED flows | `node_red_data` | named volume |
-| `item_tracking`, `metabase_integration`, `barcode_shrdc` source | `./repos/*` on the host | bind mount |
+| `item_tracking`, `metabase_integration`, `barcode_shrdc` source | `./apps/*` on the host | bind mount |
 | frappe, erpnext, shopify, venv, pip packages, redis-server | inside the image | image layer |
 | `*.pth`, `/assets/<app>` symlinks, DB grant | container layer | **rebuilt on every start** by the `bench` `command:` |
 | Flow daemon socket/PID (`flow-server/`) | `bench` container layer | **recreated on every boot** |
@@ -131,23 +131,23 @@ by `setup/up` / `setup/setup`, and it is the one moving part that is not a conta
 | `docker compose stop` / `start` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ webhooks point at a dead URL | ✅ |
 | `docker compose down` (no `-v`) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ URL changes, must re-wire | ❌ lost |
 | `docker compose down -v` | ❌ | ❌ | ✅ (image) | ❌ | ❌ | ❌ | ❌ |
-| `setup/up -Fresh` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Rebuild the bench image | ✅ | ✅ | ✅ (from `repos/`) | ✅ | ✅ | ❌ | ✅ |
+| `up.ps1 -Fresh` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Rebuild the bench image | ✅ | ✅ | ✅ (from `apps/`) | ✅ | ✅ | ❌ | ✅ |
 
 **The short version:** `down` without `-v` keeps your data and your apps. What it
 does *not* keep is the Shopify/ngrok wiring — the public URL changes, so the
 three ERPNext `Webhook` records point at a host that no longer answers. Recovery
-is `setup/setup`, not `setup/up` (2–4 min, no rebuild).
+is `setup.ps1`, not `up.ps1` (2–4 min, no rebuild).
 
-`down -v` throws everything away and is only recoverable with a full `setup/up`
+`down -v` throws everything away and is only recoverable with a full `up.ps1`
 (25–35 min) or a restore from `bench backup`.
 
 ## First boot vs. restart
 
 - **Fresh volume** (`bench_sites` empty): `bench serve` answers
   `404 localhost does not exist`. There is no site yet. Only provisioning
-  (`setup/up`) or a restore creates one. A plain `docker compose up` on a fresh
-  clone is therefore *not* a working stack — this is why `bake/README.md` no
+  (`up.ps1`) or a restore creates one. A plain `docker compose up` on a fresh
+  clone is therefore *not* a working stack — this is why `infra/docker/README.md` no
   longer claims otherwise.
 - **Existing volume**: the container's `command:` block re-asserts the DB grant,
   rewrites the `.pth` files, recreates `/assets/<app>` aliases, runs
@@ -178,7 +178,7 @@ docker exec comp_demo-bench-1 bash -lc 'cd /home/frappe/frappe-bench && bench fl
 
 ## What proves a feature works
 
-`setup/up` ends with these; each one is a hard failure, not a warning:
+`up.ps1` ends with these; each one is a hard failure, not a warning:
 
 | Feature | Check |
 |---|---|
@@ -189,12 +189,12 @@ docker exec comp_demo-bench-1 bash -lc 'cd /home/frappe/frappe-bench && bench fl
 | E-invoicing | `GET /api/resource/E Invoice Import` (token) → 200 |
 | Planner | `GET :3001/api/health` → `{status: ...}` |
 | Tunnel + webhooks | `POST <public>/delivery-note`, `/stock-entry`, `/stock-recon` → 200 |
-| Full suite | `setup/verify-all` (41 checks) |
+| Full suite | `infra/scripts/windows/verify-all.ps1` (41 checks) |
 
 A homepage 200 proves none of the above — an app whose `app_include_js` 404s
 still returns a 200 HTML shell.
 
-## Optional: Malaysia LHDN / MyInvois (`repos/my_invois`)
+## Optional: Malaysia LHDN / MyInvois (`apps/my-invois`)
 
 `` implements the **EU** EN 16931 / XRechnung standard. `my_invois`
 is the Malaysian layer (TIN/BRN/SST custom fields, e-invoice status lifecycle,
@@ -224,7 +224,7 @@ by design.
 |---|---|---|
 | Static (every push) | GitHub Actions `ci`: compose config, clean tree, no machine paths, PowerShell parse, shellcheck, python compile, image build, app-import smoke | ~4 min |
 | Onboarding path (manual) | `tests/verify-clean-clone.ps1` - clones from GitHub into a disposable project (`comp_demo_verify`, shifted ports, own volumes), seeds, asserts, tears down | ~9 min |
-| Full feature suite | `setup/verify-all` against the live stack | ~5 min |
+| Full feature suite | `infra/scripts/windows/verify-all.ps1` against the live stack | ~5 min |
 
 `tests/verify-clean-clone.ps1` is the one that matters before a release: it is
 the only check that exercises `git clone` -> `docker compose` -> seeded site.
@@ -235,15 +235,15 @@ currentsite, missing logs dir).
 The per-capability table lives in `README.md` section 3b - keep it there, it is
 the one people read first. Summary: core ERPNext, barcode, item tracking and the
 seeded demo data work with no further steps; planner data endpoints, Shopify,
-ngrok webhooks and Metabase dashboards each need credentials, and `setup/setup`
+ngrok webhooks and Metabase dashboards each need credentials, and `setup.ps1`
 covers the first three.
 
 ## Not part of the running stack
 
 | Path | Status |
 |---|---|
-| `lowdefy/` | 19 files, ~89 KB, unreferenced by every launcher and by Compose. It is a Lowdefy prototype kept for reference; nothing in the demo starts it. Decide to delete or move to `docs/archive/` — until then, ignore it. |
-| `sandbox/scripts/_legacy/` | 108 scripts quarantined on 2026-11-17 (proven unreferenced). Kept for one release cycle, then delete. |
+| `experiments/lowdefy/` | 19 files, ~89 KB, unreferenced by every launcher and by Compose. It is a Lowdefy prototype kept for reference; nothing in the demo starts it. Decide to delete or move to `docs/archive/` — until then, ignore it. |
+| `ops/scripts/_legacy/` | 108 scripts quarantined on 2026-11-17 (proven unreferenced). Kept for one release cycle, then delete. |
 
 ## Persistence, bind mounts and why app features vanish after a recreate
 
@@ -274,8 +274,8 @@ the container's writable layer.
 1. **Bind-mount the app sources** so they are host files, not image files:
 
    ```yaml
-   - ./repos/item_tracking:/home/frappe/frappe-bench/apps/item_tracking
-   - ./repos/metabase_integration:/home/frappe/frappe-bench/apps/metabase_integration
+   - ./apps/item-tracking:/home/frappe/frappe-bench/apps/item_tracking
+   - ./apps/metabase-integration:/home/frappe/frappe-bench/apps/metabase_integration
    ```
 
 2. **Re-create `*.pth` on every start.** The startup command loops over

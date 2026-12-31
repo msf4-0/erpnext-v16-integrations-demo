@@ -1,7 +1,7 @@
 # ERPNEXT V16 INTEGRATIONS — Deck Audit
 
 Canva design `DAHZR-Jr1Nk`, 130 slides, all inspected (text + rendered thumbnail).
-Technical claims checked against `F:\ERPNEXT\erpnextcomp_demo` (docker-compose.yml, setup.ps1, setup/metabase-seed.ps1, .env.example, versions.env).
+Technical claims checked against `F:\ERPNEXT\erpnextcomp_demo` (docker-compose.yml, setup.ps1, infra/scripts/windows/metabase-seed.ps1.ps1, .env.example, versions.env).
 **Status (2026-11-23):** text fixes applied to slides 2, 3, 4, 8, 10, 12, 15, 30, 31, 32, 34, 35, 36, 39, 52, 54, 56, 58, 66, 70, 111, 129 (35/36 reordered: Start before Finish). Full pre-edit backup: Canva design `DAHbuFMAHjs`. Edited working copy: `DAHbuEBxQEo`.
 Slides 59 and 71 (animation duplicates of 58/70) also corrected. Still open: slide 89 table, 98–100, 109, 75 and screenshot re-shoots (10–12, 15, 111) untouched; badge restyle not started.
 
@@ -15,7 +15,7 @@ Status key: **FIX** = clear error, fix known · **VERIFY** = needs your confirma
 |---|---|---|---|
 | 4 | Day 1 divider title is the placeholder **"smtg"** | e.g. "Software Setup" | FIX |
 | 75 | Left half reads **"PLACEHOLDER \*image GIT repo"** | Screenshot of the SHRDCOpenCodeERP repo / download page | FIX (needs screenshot) |
-| 15 | Command `docker compose -p comp_demo --env-file .env -f docker-compose.yml up -d` **fails**: docker-compose.yml:236 requires `MARIADB`, which only exists in `versions.env` | `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml up -d` (same form used in setup/metabase-seed.ps1:10) | FIX |
+| 15 | Command `docker compose -p comp_demo --env-file .env -f docker-compose.yml up -d` **fails**: docker-compose.yml:236 requires `MARIADB`, which only exists in `versions.env` | `docker compose -p comp_demo --env-file .env --env-file versions.env -f docker-compose.yml up -d` (same form used in infra/scripts/windows/metabase-seed.ps1.ps1:10) | FIX |
 | 10–12 | Text says clone the msf4-0 **erpnext-v16-integrations-demo** repo, but screenshots show `github.com/frappe/frappe_docker.git` and a file called `example.env`. The real repo file is **`.env.example`**; slide text says "env-example" | Re-shoot slides 10–12 on the msf4-0 repo; text: copy `.env.example` → rename to `.env` | FIX (needs screenshots) |
 | 8 | Column titled **"OpenCode AI"** shows the ngrok Store page; column titled **"Node.js"** shows `npm install -g node-red` (that's Node-RED). Node.js itself is never installed | Titles "Node-RED" and "ngrok"; add a Node.js installer step before Node-RED (npm needs Node.js) | FIX |
 | 56 | **"Sales Return … to confirm billing"** — wrong. A Sales Return reverses a delivery (goods coming back from the customer). Billing is **Create → Sales Invoice**, which clears the Delivery Note's "To Bill" status | Rewrite as "Billing: Create → Sales Invoice → Save → Submit"; keep Sales Return as an optional "what if goods come back" slide | FIX |
@@ -26,7 +26,7 @@ Status key: **FIX** = clear error, fix known · **VERIFY** = needs your confirma
 | 54 | "Assuming items are available save and submit" on a Sales Order that is already submitted ("To Deliver and Bill") | Remove; go straight to Create → Delivery Note | FIX |
 | 66 | `/agent` described as "Triggers the interactive model-selection popup" (copy of /model). Screenshot says **"Switch to the next agent"** | Fix text | FIX |
 | 58, 69–70 | "Build shows a list of **skills**" / "allows the user to create Skills". The Build dropdown switches **agents** (Build, Plan, Module-Developer…). Agents ≠ skills. Slide 89 "GUIDE FOR WRITING AI SKILLS" sits inside "Creating an Agent" | Build = agent/mode selector; keep "What is a Skill?" as a separate definition; retitle 89 "Guide for writing agent instructions" or move it | FIX |
-| 111 | Metabase DB connection shows a public IP and **port 8080** (8080 is ERPNext's web port). Verified: Metabase reaches ERPNext's MariaDB at host **`db`**, port **3306**, and `setup/metabase-seed.ps1` registers this source automatically | Host `db`, port `3306`, or say "already registered by setup — check it exists". Also state Metabase URL **http://localhost:3005** (not shown anywhere) | FIX |
+| 111 | Metabase DB connection shows a public IP and **port 8080** (8080 is ERPNext's web port). Verified: Metabase reaches ERPNext's MariaDB at host **`db`**, port **3306**, and `infra/scripts/windows/metabase-seed.ps1.ps1` registers this source automatically | Host `db`, port `3306`, or say "already registered by setup — check it exists". Also state Metabase URL **http://localhost:3005** (not shown anywhere) | FIX |
 | 109 | Slide shows Metabase admin login incl. password `DemoPass2026!`. docker-compose.yml:55 flags this exact value as an insecure default | OK for internal training on the sandbox; **remove before sending to clients** | VERIFY |
 | 2 | "Over **three** days" — deck runs Day 1–Day 5. "Open Code AI" → "OpenCode" | "Over five days…" | FIX |
 | 31, 34 | Warehouse names don't match screenshots: "Store TC" vs "Stores - TC"; "(Store -T-) / (WIP -T-) / (Scrap Warehouse -T-)" vs "Stores - TD", "Work In Progress - TD", "Scrap Yard - TD" | Use the exact names on screen | FIX |
